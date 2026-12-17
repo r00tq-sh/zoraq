@@ -1,0 +1,28 @@
+name: Pedir una mejora
+description: Propón una función o un cambio
+title: "[Mejora] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: ¿Qué necesitas?
+      description: Describe el problema o la utilidad que buscas.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: ¿Cómo te gustaría que funcionara?
+  - type: dropdown
+    id: area
+    attributes:
+      label: Parte de Zoraq
+      options:
+        - Chat
+        - Modo Live / voz / dictado
+        - Ajustes
+        - Proveedores de IA
+        - Actualizaciones
+        - Instalación / empaquetado
+        - Otro

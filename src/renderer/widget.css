@@ -1,0 +1,67 @@
+/* Añadidos para la ventana del dock (el diseño base está en zoraq-ui.css). */
+
+html,
+body {
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.zoraq-shell {
+  pointer-events: none;
+}
+
+.zoraq-dock {
+  -webkit-app-region: drag;
+  user-select: none;
+}
+
+.zoraq-dock button {
+  -webkit-app-region: no-drag;
+}
+
+/* Al arrastrar archivos encima, el dock se marca con el acento. */
+.zoraq-dock.drop-active {
+  border-color: rgba(239, 68, 68, 0.75);
+  background: rgba(24, 24, 28, 0.98);
+}
+
+.zoraq-dock.drop-active::after {
+  content: "Suelta para adjuntar";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-dock);
+  background: rgba(7, 7, 9, 0.86);
+  color: #f4f4f6;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  pointer-events: none;
+}
+
+.zoraq-dock {
+  position: relative;
+}
+
+.zoraq-dock .zoraq-icon-btn svg,
+.zoraq-dock .zoraq-pill-btn span,
+.zoraq-dock .zoraq-chat-trigger svg {
+  pointer-events: none;
+}
+
+/* El texto de estado no debe ensanchar el dock. */
+.zoraq-title-wrap {
+  max-width: 300px;
+}
+
+.zoraq-status {
+  max-width: 210px;
+}

@@ -1,0 +1,68 @@
+appId: com.zoraq.ai
+productName: Zoraq
+copyright: Copyright © 2026 Zoraq contributors
+
+directories:
+  output: release
+  buildResources: build
+
+files:
+  - src/**/*
+  - package.json
+  - "!**/*.map"
+
+asar: true
+compression: normal
+
+win:
+  icon: build/icon.ico
+  target:
+    - target: portable
+      arch:
+        - x64
+
+portable:
+  artifactName: Zoraq-${version}-portable.${ext}
+
+linux:
+  icon: build/icon.png
+  category: Utility
+  synopsis: Asistente de IA con voz
+  description: Zoraq es un asistente de IA multi-proveedor (Gemini, ChatGPT, Claude y APIs compatibles) con dock superior, chat, modo Live y ajustes.
+  maintainer: Zoraq contributors <zoraq@users.noreply.github.com>
+  target:
+    - target: AppImage
+      arch:
+        - x64
+    - target: deb
+      arch:
+        - x64
+    - target: tar.gz
+      arch:
+        - x64
+
+mac:
+  icon: build/icon.png
+  category: public.app-category.productivity
+  target:
+    - target: dmg
+      arch:
+        - x64
+        - arm64
+    - target: zip
+      arch:
+        - x64
+        - arm64
+  extendInfo:
+    NSMicrophoneUsageDescription: Zoraq necesita el micrófono para dictado y modo Live.
+    NSAppleEventsUsageDescription: Zoraq usa eventos de sistema para abrir aplicaciones y automatizar acciones rápidas.
+    NSHumanReadableCopyright: Copyright © 2026 Zoraq contributors
+
+dmg:
+  artifactName: Zoraq-${version}-${arch}.${ext}
+
+publish:
+  provider: github
+  owner: r00tq-sh
+  repo: zoraq
+  releaseType: release

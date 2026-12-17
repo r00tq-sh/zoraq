@@ -1,0 +1,45 @@
+# Dependencias
+node_modules/
+
+# Binarios y empaquetado
+release/
+dist/
+out/
+build-cache/
+*.blockmap
+*.AppImage
+*.deb
+*.rpm
+*.dmg
+*.exe
+*.msi
+*.snap
+
+# Configuración local y secretos
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+providers.json
+secrets.json
+*.secret
+
+# Registros y temporales
+*.log
+logs/
+tmp/
+temp/
+.cache/
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editores
+.idea/
+.vscode/
+*.swp
+*~

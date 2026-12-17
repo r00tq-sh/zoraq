@@ -1,0 +1,715 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Zoraq</title>
+    <link rel="icon" href="logo.png" />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="zoraq-ui.css" />
+    <link rel="stylesheet" href="zoraq-app.css" />
+  </head>
+  <body>
+    <div class="app zoraq-app" id="zoraq-root">
+      <!-- Historial de conversaciones (añadido) -->
+      <aside class="sidebar" id="sidebar" aria-label="Conversaciones">
+        <div class="sidebar-head">
+          <div class="brand">
+            <img class="brand-mark" src="logo-z.png" alt="" />
+            <span class="brand-name">Zoraq</span>
+          </div>
+          <button class="icon-btn mobile-only" id="closeSidebar" title="Cerrar menú" aria-label="Cerrar menú">✕</button>
+        </div>
+
+        <button class="new-chat" id="newChat" type="button">
+          <span class="plus">+</span> Nuevo chat
+        </button>
+
+        <input class="search" id="searchChats" type="search" placeholder="Buscar conversaciones…" aria-label="Buscar conversaciones" />
+
+        <nav class="chat-list" id="chatList" aria-label="Conversaciones"></nav>
+
+        <div class="sidebar-foot">
+          <button class="ghost-btn" id="openSettings" type="button">⚙︎ Ajustes</button>
+          <button class="ghost-btn" id="toggleTheme" type="button" title="Cambiar tema">◐ Tema</button>
+        </div>
+      </aside>
+
+      <!-- VENTANA DESPLEGABLE -->
+      <div class="zoraq-chat-stage">
+        <section class="zoraq-panel is-open" id="zoraq-panel" aria-label="Panel de Zoraq">
+          <div class="zoraq-panel-header">
+            <div class="zoraq-header-left">
+              <button class="zoraq-sm-btn" id="openSidebar" type="button" title="Conversaciones" aria-label="Conversaciones">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="4" y1="6" x2="20" y2="6" />
+                  <line x1="4" y1="12" x2="20" y2="12" />
+                  <line x1="4" y1="18" x2="20" y2="18" />
+                </svg>
+              </button>
+              <div>
+                <div class="zoraq-mini-name">Zoraq</div>
+                <div class="zoraq-online">
+                  <span class="zoraq-online-dot"></span>
+                  <span>En línea</span>
+                </div>
+              </div>
+
+              <div class="zoraq-mode-switch" role="tablist">
+                <button class="zoraq-mode-btn is-active" id="zoraq-tab-chat" type="button" role="tab" aria-selected="true">Chat</button>
+                <button class="zoraq-mode-btn" id="zoraq-tab-live" type="button" role="tab" aria-selected="false">Live audio</button>
+                <button class="zoraq-mode-btn" id="zoraq-tab-settings" type="button" role="tab" aria-selected="false">Ajustes</button>
+              </div>
+
+              <button class="zoraq-new-chat-btn" id="zoraq-new-chat" type="button">Nuevo chat</button>
+              <span class="zoraq-chat-title" id="chatTitle">Nuevo chat</span>
+            </div>
+
+            <div class="zoraq-header-right">
+              <select class="zoraq-model-select" id="zoraq-model" aria-label="Seleccionar modelo">
+                <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+                <option value="zoraq-pro">zoraq-pro</option>
+                <option value="zoraq-code">zoraq-code</option>
+              </select>
+
+              <button class="zoraq-sm-btn" id="openQuick" type="button" title="Acciones rápidas">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z" />
+                </svg>
+              </button>
+
+              <button class="zoraq-sm-btn" id="zoraq-tts-btn" type="button" title="Lectura de voz automática">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                </svg>
+              </button>
+
+              <button class="zoraq-sm-btn" id="zoraq-close-btn" type="button" title="Cerrar">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="zoraq-body" id="zoraq-body">
+            <!-- VISTA LIVE AUDIO -->
+            <div class="zoraq-live-box" id="zoraq-live-box">
+              <div class="zoraq-live-ring">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2">
+                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                  <line x1="12" y1="19" x2="12" y2="22" />
+                </svg>
+              </div>
+              <div style="font-size: 15px; font-weight: 700">Modo Live con Zoraq</div>
+              <p id="zoraq-live-caption" style="font-size: 13px; color: var(--text-secondary); max-width: 380px">
+                Conversación de voz en tiempo real lista. Conecta tu stream de audio a los eventos de Zoraq.
+              </p>
+
+              <!-- Añadidos para el modo Live real -->
+              <span id="liveTimer">00:00</span>
+              <p class="live-state" id="liveText">Escuchando tu voz…</p>
+              <p id="liveTranscript">Habla con naturalidad. Zoraq te responde al instante.</p>
+              <div class="zoraq-live-actions">
+                <button type="button" id="liveStopVoice">Parar de hablar</button>
+                <button type="button" id="liveMute">Silenciar</button>
+                <button type="button" class="primary" id="liveEnd">Finalizar</button>
+                <button type="button" id="liveClose" title="Salir de Live" aria-label="Salir de Live">✕</button>
+              </div>
+            </div>
+
+            <!-- VISTA CONFIGURACIÓN -->
+            <div class="zoraq-settings-view" id="zoraq-settings-view">
+              <div class="zoraq-card">
+                <div class="zoraq-card-title">Idioma de Zoraq</div>
+                <p class="zoraq-card-sub">Elige el idioma principal de respuesta o deja que detecte el del mensaje.</p>
+                <div class="zoraq-lang-grid" id="zoraq-lang-grid">
+                  <button class="zoraq-lang-btn is-active" type="button" data-lang="auto">🌐 Auto</button>
+                  <button class="zoraq-lang-btn" type="button" data-lang="es">🇪🇸 Español</button>
+                  <button class="zoraq-lang-btn" type="button" data-lang="en">🇬🇧 English</button>
+                  <button class="zoraq-lang-btn" type="button" data-lang="pt">🇧🇷 Português</button>
+                  <button class="zoraq-lang-btn" type="button" data-lang="fr">🇫🇷 Français</button>
+                  <button class="zoraq-lang-btn" type="button" data-lang="de">🇩🇪 Deutsch</button>
+                  <!-- Añadidos: idiomas que ya tenía Zoraq -->
+                  <button class="zoraq-lang-btn" type="button" data-lang="ca-ES">Valencià</button>
+                  <button class="zoraq-lang-btn" type="button" data-lang="es-MX">Español (MX)</button>
+                  <button class="zoraq-lang-btn" type="button" data-lang="es-AR">Español (AR)</button>
+                  <button class="zoraq-lang-btn" type="button" data-lang="es-US">Español (EE. UU.)</button>
+                </div>
+                <p class="zoraq-card-sub" style="margin-top: 0">
+                  Zoraq entiende castellano, valencià e inglés a la vez, aunque los mezcles en una frase.
+                </p>
+                <select id="langInput" hidden>
+                  <option value="auto">Auto</option>
+                  <option value="es-ES">Español (España)</option>
+                  <option value="ca-ES">Valencià</option>
+                  <option value="es-MX">Español (México)</option>
+                  <option value="es-AR">Español (Argentina)</option>
+                  <option value="es-US">Español (EE. UU.)</option>
+                  <option value="en-US">Inglés</option>
+                  <option value="fr-FR">Francés</option>
+                  <option value="pt-BR">Portugués</option>
+                  <option value="de-DE">Alemán</option>
+                </select>
+              </div>
+
+              <div class="zoraq-card">
+                <div class="zoraq-card-title">
+                  <span>API &amp; Modelo</span>
+                  <span class="zoraq-api-badge" id="apiBadge">Sin configurar</span>
+                </div>
+                <div class="zoraq-field-row">
+                  <label class="zoraq-label" for="zoraq-api-key">API Key</label>
+                  <div class="zoraq-input-group">
+                    <input
+                      class="zoraq-input"
+                      id="zoraq-api-key"
+                      type="password"
+                      placeholder="sk-... o tu clave de API"
+                      autocomplete="off"
+                    />
+                    <button class="zoraq-mini-action" id="zoraq-toggle-key" type="button">Mostrar</button>
+                    <button class="zoraq-mini-action" id="zoraq-test-api" type="button">Probar</button>
+                  </div>
+                </div>
+
+                <!-- Añadido: ayuda de la clave -->
+                <p class="zoraq-help-line">
+                  Gratis en aistudio.google.com/apikey.
+                  <button type="button" class="link-btn" id="keyHelpBtn">Abrir la página</button>
+                </p>
+
+                <div class="zoraq-field-row">
+                  <label class="zoraq-label" for="zoraq-endpoint">Endpoint base (opcional)</label>
+                  <input
+                    class="zoraq-input"
+                    id="zoraq-endpoint"
+                    type="url"
+                    placeholder="https://api.ejemplo.com/v1"
+                  />
+                </div>
+
+                <div class="zoraq-field-row">
+                  <label class="zoraq-label" for="zoraq-tone">Estilo de respuesta</label>
+                  <select class="zoraq-select-full" id="zoraq-tone">
+                    <option value="directo">Directo y útil</option>
+                    <option value="tecnico">Técnico y preciso</option>
+                    <option value="creativo">Creativo y cercano</option>
+                    <option value="conciso">Muy breve</option>
+                  </select>
+                </div>
+
+                <div class="zoraq-field-row">
+                  <label class="zoraq-label" for="zoraq-temp">
+                    <span>Creatividad (temperatura)</span>
+                    <span id="zoraq-temp-val">0.7</span>
+                  </label>
+                  <input class="zoraq-range" id="zoraq-temp" type="range" min="0" max="1.2" step="0.1" value="0.7" />
+                </div>
+              </div>
+
+              <!-- Añadido: proveedores de IA (ChatGPT, Gemini, Claude y API compatible) -->
+              <div class="zoraq-card" id="providerCard">
+                <div class="zoraq-card-title">
+                  <span>Proveedores de IA</span>
+                  <span class="zoraq-api-badge" id="providerBadge">Gemini (Google)</span>
+                </div>
+                <p class="zoraq-card-sub" style="margin-top: 0">
+                  Cambia entre ChatGPT, Gemini, Claude, Ollama (modelos locales) o una API compatible. Cada proveedor guarda su clave cifrada en este equipo.
+                </p>
+                <div class="zoraq-field-row">
+                  <label class="zoraq-label" for="providerSelect">Proveedor activo</label>
+                  <select class="zoraq-select-full" id="providerSelect">
+                    <option value="gemini">Gemini (Google)</option>
+                    <option value="openai">ChatGPT (OpenAI)</option>
+                    <option value="anthropic">Claude (Anthropic)</option>
+                    <option value="ollama">Ollama (modelos locales)</option>
+                    <option value="custom">Compatible OpenAI / endpoint propio</option>
+                  </select>
+                </div>
+                <div class="zoraq-field-row">
+                  <label class="zoraq-label" for="providerKey">API Key del proveedor <span style="opacity: 0.65">(opcional en Ollama)</span></label>
+                  <div class="zoraq-input-group">
+                    <input class="zoraq-input" id="providerKey" type="password" placeholder="Tu clave" autocomplete="off" spellcheck="false" />
+                    <button class="zoraq-mini-action" id="providerKeyToggle" type="button">Mostrar</button>
+                    <button class="zoraq-mini-action" id="providerTestBtn" type="button">Probar</button>
+                  </div>
+                </div>
+                <div class="zoraq-field-row">
+                  <label class="zoraq-label" for="providerEndpoint">URL base</label>
+                  <input class="zoraq-input" id="providerEndpoint" type="url" placeholder="https://api.openai.com/v1" spellcheck="false" />
+                </div>
+                <div class="zoraq-field-row">
+                  <label class="zoraq-label" for="providerModel">Modelo</label>
+                  <input class="zoraq-input" id="providerModel" placeholder="gpt-4o-mini" spellcheck="false" />
+                </div>
+                <div class="zoraq-field-row">
+                  <label class="zoraq-label" for="providerTemp">
+                    <span>Temperatura</span>
+                    <span id="providerTempVal">0.8</span>
+                  </label>
+                  <input class="zoraq-range" id="providerTemp" type="range" min="0" max="1.2" step="0.1" value="0.8" />
+                </div>
+                <div class="zoraq-field-row">
+                  <label class="zoraq-label" for="providerTone">Tono</label>
+                  <select class="zoraq-select-full" id="providerTone">
+                    <option value="directo">Directo y útil</option>
+                    <option value="tecnico">Técnico y preciso</option>
+                    <option value="creativo">Creativo y cercano</option>
+                    <option value="conciso">Muy breve</option>
+                  </select>
+                </div>
+                <div class="zoraq-field-row">
+                  <label class="zoraq-label" for="providerLang">Idioma</label>
+                  <select class="zoraq-select-full" id="providerLang">
+                    <option value="auto">Auto</option>
+                    <option value="es-ES">Español</option>
+                    <option value="ca-ES">Valencià</option>
+                    <option value="en-US">English</option>
+                    <option value="pt-BR">Português</option>
+                    <option value="fr-FR">Français</option>
+                    <option value="de-DE">Deutsch</option>
+                  </select>
+                </div>
+                <div class="zoraq-live-actions" style="justify-content: flex-start; margin-top: 0">
+                  <button type="button" class="zoraq-save-btn" id="providerSaveBtn">Guardar proveedor</button>
+                </div>
+                <p class="zoraq-card-sub" id="providerHint" style="margin-top: 0">
+                  Las claves se guardan cifradas en tu equipo y nunca se suben al repositorio.
+                </p>
+              </div>
+
+              <div class="zoraq-card">
+                <div class="zoraq-card-title">Preferencias</div>
+                <div class="zoraq-toggle-row">
+                  <div>
+                    <div style="font-size: 12.5px; font-weight: 600">Leer respuestas en voz alta</div>
+                    <div style="font-size: 11.5px; color: var(--text-secondary)">Usa síntesis de voz cuando llegue una respuesta.</div>
+                  </div>
+                  <input class="zoraq-switch" id="zoraq-auto-tts" type="checkbox" />
+                </div>
+
+                <div class="zoraq-toggle-row">
+                  <div>
+                    <div style="font-size: 12.5px; font-weight: 600">Guardar historial en este navegador</div>
+                    <div style="font-size: 11.5px; color: var(--text-secondary)">Conserva los mensajes al recargar.</div>
+                  </div>
+                  <input class="zoraq-switch" id="zoraq-save-history" type="checkbox" checked />
+                </div>
+              </div>
+
+              <!-- Añadidos: ajustes que ya tenía Zoraq -->
+
+              <div class="zoraq-card">
+                <div class="zoraq-card-title">Voz</div>
+                <label class="zoraq-field-row">
+                  <span class="zoraq-label">Tipo de voz</span>
+                  <div class="zoraq-input-group">
+                    <select class="zoraq-select-full" id="voiceInput">
+                      <option value="">Automática (neuronal si hay conexión)</option>
+                    </select>
+                    <button type="button" class="zoraq-mini-action" id="voiceTestBtn">Escuchar</button>
+                  </div>
+                </label>
+                <label class="zoraq-field-row">
+                  <span class="zoraq-label">Velocidad de la voz</span>
+                  <select class="zoraq-select-full" id="voiceRateInput">
+                    <option value="-4">Muy lenta</option>
+                    <option value="-2">Lenta</option>
+                    <option value="0">Normal</option>
+                    <option value="2">Rápida</option>
+                    <option value="4">Muy rápida</option>
+                  </select>
+                </label>
+                <p class="zoraq-card-sub" style="margin-top: 0">
+                  La voz neuronal de Gemini suena más humana. Si no hay conexión o cuota, se usa la voz de Windows.
+                </p>
+              </div>
+
+              <div class="zoraq-card">
+                <div class="zoraq-card-title">Atajo global</div>
+                <label class="zoraq-field-row">
+                  <span class="zoraq-label">Mostrar u ocultar el chat desde cualquier ventana</span>
+                  <input class="zoraq-input" id="shortcutInput" placeholder="CommandOrControl+Shift+Space" spellcheck="false" />
+                </label>
+                <p class="zoraq-card-sub" id="shortcutHint" style="margin-top: 0">
+                  Ejemplo: CommandOrControl+Alt+Z. Deja vacío para apagarlo.
+                </p>
+                <label class="zoraq-field-row">
+                  <span class="zoraq-label">Traer el texto seleccionado a Zoraq</span>
+                  <input class="zoraq-input" id="textShortcutInput" placeholder="CommandOrControl+Shift+E" spellcheck="false" />
+                </label>
+                <p class="zoraq-card-sub" id="textShortcutHint" style="margin-top: 0">
+                  Copia lo que tengas seleccionado en cualquier ventana y lo pega en el chat.
+                </p>
+              </div>
+
+              <div class="zoraq-card">
+                <div class="zoraq-card-title">Inicio y dock</div>
+                <div class="zoraq-toggle-row">
+                  <div>
+                    <div style="font-size: 12.5px; font-weight: 600">Iniciar con Windows</div>
+                    <div style="font-size: 11.5px; color: var(--text-secondary)">Zoraq se abre al encender el equipo</div>
+                  </div>
+                  <input class="zoraq-switch" id="startWindowsInput" type="checkbox" />
+                </div>
+                <p class="zoraq-card-sub" id="startWindowsHint" style="margin-top: 0">
+                  Zoraq debe estar en una carpeta fija, no en una temporal.
+                </p>
+                <div class="zoraq-toggle-row">
+                  <div>
+                    <div style="font-size: 12.5px; font-weight: 600">Replegar el dock</div>
+                    <div style="font-size: 11.5px; color: var(--text-secondary)">
+                      Se oculta a los 10 s sin chat; vuelve al acercar el cursor arriba
+                    </div>
+                  </div>
+                  <input class="zoraq-switch" id="autoHideDockInput" type="checkbox" />
+                </div>
+              </div>
+
+              <div class="zoraq-card">
+                <div class="zoraq-card-title">
+                  <span>Peticiones a la API hoy</span>
+                  <span class="zoraq-api-badge" id="usageBadge">0 peticiones</span>
+                </div>
+                <p class="zoraq-card-sub" style="margin-top: 0">Cuenta local, solo en este equipo. Se reinicia cada día.</p>
+              </div>
+
+              <div class="zoraq-card">
+                <div class="zoraq-card-title">Comportamiento</div>
+                <label class="zoraq-field-row">
+                  <span class="zoraq-label">Personalidad</span>
+                  <select class="zoraq-select-full" id="promptPreset">
+                    <option value="identidad">Identidad (recomendado)</option>
+                    <option value="tecnico">Copiloto técnico</option>
+                    <option value="productividad">Productividad y resumen</option>
+                    <option value="soporte">Soporte y ayuda</option>
+                    <option value="propio">Personalizada</option>
+                  </select>
+                </label>
+                <label class="zoraq-field-row">
+                  <span class="zoraq-label">Cómo quieres que te hable</span>
+                  <textarea class="zoraq-input" id="systemPromptInput" rows="4" placeholder="Eres Zoraq…" style="height: auto; padding: 8px 11px"></textarea>
+                </label>
+
+                <div class="zoraq-toggle-row">
+                  <div>
+                    <div style="font-size: 12.5px; font-weight: 600">Enviar al terminar de hablar</div>
+                    <div style="font-size: 11.5px; color: var(--text-secondary)">Dictado sin pulsar Enviar</div>
+                  </div>
+                  <input class="zoraq-switch" id="autoSendInput" type="checkbox" />
+                </div>
+
+                <div class="zoraq-toggle-row">
+                  <div>
+                    <div style="font-size: 12.5px; font-weight: 600">Activar con dos palmadas</div>
+                    <div style="font-size: 11.5px; color: var(--text-secondary)">Abre el chat y dicta por voz</div>
+                  </div>
+                  <input class="zoraq-switch" id="clapInput" type="checkbox" />
+                </div>
+
+                <div class="zoraq-field-row">
+                  <label class="zoraq-label" for="clapSenseInput">
+                    <span>Sensibilidad de las palmadas</span>
+                    <span id="clapSenseValue">Media</span>
+                  </label>
+                  <input class="zoraq-range" id="clapSenseInput" type="range" min="0" max="2" step="1" />
+                  <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted)">
+                    <span>Baja</span>
+                    <span>Media</span>
+                    <span>Alta</span>
+                  </div>
+                </div>
+
+                <div class="zq-danger" style="display: flex; flex-wrap: wrap; gap: 8px">
+                  <button type="button" class="zoraq-mini-action" id="refreshModelsBtn">Actualizar modelos</button>
+                  <button type="button" class="zoraq-mini-action" id="quitAppBtn">Cerrar la app</button>
+                </div>
+              </div>
+
+              <div class="zoraq-card">
+                <div class="zoraq-card-title">Tarjetas rápidas</div>
+                <div class="zq-rows" id="promptList"></div>
+                <button type="button" class="zoraq-mini-action" id="promptAdd" style="align-self: flex-start">Añadir tarjeta</button>
+              </div>
+
+              <div class="zoraq-card">
+                <div class="zoraq-card-title">Comandos preaprobados</div>
+                <p class="zoraq-card-sub" style="margin-top: 0">Cada comando se ejecuta solo si confirmas con un aviso.</p>
+                <div class="zq-rows" id="commandList"></div>
+                <button type="button" class="zoraq-mini-action" id="commandAdd" style="align-self: flex-start">Añadir comando</button>
+              </div>
+
+              <!-- Añadido: actualizaciones -->
+              <div class="zoraq-card" id="updateCard">
+                <div class="zoraq-card-title">
+                  <span>Actualizaciones</span>
+                  <span class="zoraq-api-badge" id="updateCurrent">Versión actual: —</span>
+                </div>
+                <div class="zoraq-field-row">
+                  <label class="zoraq-label" for="updateUrlInput">URL del manifiesto o releases (opcional)</label>
+                  <input
+                    class="zoraq-input"
+                    id="updateUrlInput"
+                    type="url"
+                    placeholder="https://api.github.com/repos/tu-usuario/zoraq/releases/latest"
+                    spellcheck="false"
+                  />
+                </div>
+                <p class="zoraq-card-sub" style="margin-top: 0">
+                  Si se deja vacío se usa el repositorio configurado. Admite GitHub Releases o un JSON propio.
+                </p>
+                <div class="zoraq-live-actions" style="justify-content: flex-start; margin-top: 0">
+                  <button type="button" class="zoraq-mini-action" id="updateCheckBtn">Buscar actualizaciones</button>
+                  <button type="button" class="zoraq-save-btn" id="updateInstallBtn" hidden>Descargar y aplicar</button>
+                </div>
+                <p class="zoraq-card-sub" id="updateStatus" style="margin-top: 0"></p>
+                <pre
+                  id="updateNotes"
+                  hidden
+                  style="white-space: pre-wrap; font-size: 11.5px; color: var(--text-secondary); max-height: 160px; overflow: auto; margin: 0"
+                ></pre>
+              </div>
+
+              <div class="zoraq-card">
+                <div class="zoraq-card-title">Datos y registros</div>
+                <div class="zq-danger" style="display: flex; flex-wrap: wrap; gap: 8px">
+                  <button type="button" class="zoraq-mini-action" id="exportBtn">Exportar historial</button>
+                  <button type="button" class="zoraq-mini-action" id="importBtn">Importar historial</button>
+                  <button type="button" class="zoraq-mini-action" id="openLogsBtn">Abrir registros</button>
+                  <input type="file" id="importFile" accept="application/json,.json" hidden />
+                </div>
+                <div class="zq-danger" style="display: flex; flex-wrap: wrap; gap: 8px">
+                  <button type="button" class="ghost-btn danger" id="clearAllBtn">Borrar conversaciones</button>
+                </div>
+              </div>
+
+              <div class="zoraq-settings-footer">
+                <span class="zoraq-api-badge" id="zoraq-settings-status">Configuración guardada localmente</span>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap">
+                  <button class="zoraq-mini-action" id="closeSettings" type="button">Volver</button>
+                  <button class="zoraq-mini-action" id="doneSettings" type="button">Listo</button>
+                  <button class="zoraq-mini-action" id="zoraq-reset-settings" type="button">Restablecer</button>
+                  <button class="zoraq-save-btn" id="zoraq-save-settings" type="button">Guardar cambios</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- PANTALLA DE BIENVENIDA -->
+            <div class="zoraq-welcome" id="zoraq-welcome">
+              <div class="zoraq-welcome-logo">
+                <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                  <path d="M7 8.5H25L11.5 23.5H25.5" stroke="#ef4444" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+                  <circle cx="16" cy="16" r="2.3" fill="#fca5a5" />
+                </svg>
+              </div>
+              <h2>Hola, soy Zoraq</h2>
+              <p>¿En qué puedo ayudarte hoy? Habla, escribe o arrastra una imagen o un PDF.</p>
+
+              <div class="zoraq-chips" id="zoraq-chips">
+                <button class="zoraq-chip" type="button" data-prompt="Hazme un resumen claro de esto: ">✨ Resumen</button>
+                <button class="zoraq-chip" type="button" data-prompt="Ayúdame a redactar: ">✍️ Redacción</button>
+                <button class="zoraq-chip" type="button" data-prompt="Dame ideas creativas para: ">💡 Ideas</button>
+                <button class="zoraq-chip" type="button" data-prompt="Explícame de forma sencilla: ">🧠 Explicar</button>
+                <button class="zoraq-chip" type="button" data-prompt="Revisa y mejora este texto: ">🔍 Revisar</button>
+              </div>
+
+              <div class="zoraq-hint">
+                También busco y abro cosas: <code>«busca presupuesto»</code> o <code>«abre Steam»</code>.
+              </div>
+
+              <!-- Añadido: aviso de clave API -->
+              <div class="key-warning" id="keyWarning" hidden>
+                Necesitas una clave de API gratuita de Google para empezar.
+                <button class="link-btn" id="keyWarningBtn" type="button">Añadir mi clave</button>
+              </div>
+            </div>
+
+            <!-- HISTORIAL DE MENSAJES -->
+            <div id="zoraq-messages" style="display: flex; flex-direction: column; gap: 10px"></div>
+          </div>
+
+          <footer class="zoraq-footer" id="zoraq-footer">
+            <!-- Añadido: adjuntos pendientes -->
+            <div class="attachments" id="attachments"></div>
+
+            <div class="zoraq-input-box">
+              <button class="zoraq-tool-btn" id="zoraq-capture-btn" type="button" title="Capturar o escanear">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M3 7V5a2 2 0 0 1 2-2h2" />
+                  <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+                  <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+                  <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+                </svg>
+              </button>
+
+              <button class="zoraq-tool-btn" id="zoraq-attach-btn" type="button" title="Adjuntar archivo o PDF">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+                </svg>
+              </button>
+              <input
+                type="file"
+                id="zoraq-file-input"
+                hidden
+                accept="image/*,.pdf,.txt,.md,.json,.csv,.docx,.xlsx,.js,.ts,.py,.html,.css,.sql,.ps1,.bat"
+                multiple
+              />
+
+              <button class="zoraq-tool-btn" id="zoraq-web-btn" type="button" title="Buscar en la web">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="M2 12h20" />
+                  <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+                </svg>
+              </button>
+
+              <textarea
+                class="zoraq-textarea"
+                id="zoraq-input"
+                rows="1"
+                placeholder="Escribe o pulsa el micrófono..."
+                aria-label="Escribe tu mensaje"
+                autocomplete="off"
+              ></textarea>
+
+              <!-- Añadido: medidor de nivel del micrófono -->
+              <span class="mic-meter" id="micMeter" hidden aria-hidden="true"><i></i></span>
+
+              <button class="zoraq-tool-btn" id="zoraq-input-mic" type="button" title="Dictar por voz" aria-label="Hablar">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                  <line x1="12" y1="19" x2="12" y2="22" />
+                </svg>
+              </button>
+
+              <button class="zoraq-send-btn" id="zoraq-send-btn" type="button" title="Enviar mensaje">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M3.4 20.4 22 12 3.4 3.6 3.4 10l13.2 2-13.2 2z" />
+                </svg>
+              </button>
+            </div>
+
+            <div class="zoraq-shortcuts">Enter envía · Shift+Enter nueva línea</div>
+          </footer>
+        </section>
+      </div>
+    </div>
+
+    <!-- Acciones rápidas (añadido: panel de portapapeles, sistema, rutinas, notas y pantalla) -->
+    <div class="modal" id="quickModal" hidden>
+      <div class="modal-card zq-settings zq-quick" role="dialog" aria-modal="true" aria-labelledby="quickTitle">
+        <div class="zq-head">
+          <div class="zq-head-icon">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z" />
+            </svg>
+          </div>
+          <div class="zq-head-meta">
+            <h2 id="quickTitle">Acciones rápidas</h2>
+            <p>Portapapeles, sistema, notas y pantalla</p>
+          </div>
+          <button class="icon-btn" id="closeQuick" aria-label="Cerrar">✕</button>
+        </div>
+
+        <div class="zq-body">
+          <section class="zq-section">
+            <div class="zq-row-between">
+              <span class="zq-label">Portapapeles</span>
+              <span class="zq-badge" id="clipBadge">Vacío</span>
+            </div>
+            <textarea id="clipText" rows="3" placeholder="Pulsa «Leer» para traer el texto copiado…"></textarea>
+            <div class="zq-quick-row">
+              <button type="button" class="zq-mini" id="clipRead">Leer</button>
+              <button type="button" class="zq-mini" id="clipCopy">Copiar</button>
+              <button type="button" class="zq-mini" id="clipClear">Limpiar</button>
+            </div>
+            <div class="zq-quick-row">
+              <button type="button" class="zq-mini" data-clip-action="summarize">✨ Resumir</button>
+              <button type="button" class="zq-mini" data-clip-action="translate">🌐 Traducir</button>
+              <button type="button" class="zq-mini" data-clip-action="explain">🧠 Explicar</button>
+            </div>
+          </section>
+
+          <div class="zq-sep"></div>
+
+          <section class="zq-section">
+            <span class="zq-label">Sistema</span>
+            <div class="zq-quick-row">
+              <button type="button" class="zq-mini" id="volDown">Volumen −</button>
+              <button type="button" class="zq-mini" id="volMute">Silenciar</button>
+              <button type="button" class="zq-mini" id="volUp">Volumen +</button>
+              <button type="button" class="zq-mini" id="lockBtn">Bloquear sesión</button>
+            </div>
+            <div class="zq-apps" id="quickApps"></div>
+            <div class="zq-run">
+              <input id="runInput" placeholder="Comando libre (pide confirmación)" spellcheck="false" />
+              <button type="button" class="zq-mini" id="runBtn">Ejecutar</button>
+            </div>
+            <div class="zq-quick-row" id="quickCommands"></div>
+          </section>
+
+          <div class="zq-sep"></div>
+
+          <section class="zq-section">
+            <div class="zq-row-between">
+              <span class="zq-label">Rutinas</span>
+              <span class="zq-badge" id="routineBadge">0/4</span>
+            </div>
+            <div class="zq-quick-row" id="routineList"></div>
+            <input id="routineName" placeholder="Nombre de la rutina (Modo trabajo)" />
+            <textarea
+              id="routineSteps"
+              rows="3"
+              placeholder="Una acción por línea:&#10;abre Steam&#10;volumen +&#10;captura"
+            ></textarea>
+            <button type="button" class="zq-mini" id="routineAdd">Guardar rutina</button>
+            <p class="zq-help">
+              Hasta 4 rutinas. Acciones: abre App · volumen + · volumen − · silencia · captura · bloquea · cierra el chat ·
+              comando …
+            </p>
+          </section>
+
+          <div class="zq-sep"></div>
+
+          <section class="zq-section">
+            <div class="zq-row-between">
+              <span class="zq-label">Notas y recordatorios</span>
+              <span class="zq-badge" id="notesBadge">0</span>
+            </div>
+            <div class="zq-note-add">
+              <input id="noteInput" placeholder="Nota o recordatorio…" />
+              <input id="noteDue" type="datetime-local" title="Cuándo avisar (opcional)" />
+              <button type="button" class="zq-mini" id="noteAddBtn">Guardar</button>
+            </div>
+            <div class="zq-notes" id="quickNotes"></div>
+          </section>
+
+          <div class="zq-sep"></div>
+
+          <section class="zq-section">
+            <span class="zq-label">Pantalla</span>
+            <div class="zq-quick-row">
+              <button type="button" class="zq-mini" id="captureRegionBtn">Recortar zona</button>
+              <button type="button" class="zq-mini" id="captureFullBtn">Pantalla completa</button>
+            </div>
+          </section>
+
+          <div class="zq-err" id="quickOutput" hidden></div>
+        </div>
+
+        <div class="zq-foot">
+          <span class="save-hint">Todo se guarda en este equipo</span>
+          <button class="primary-btn" id="quickDone">Listo</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

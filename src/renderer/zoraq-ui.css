@@ -1,0 +1,820 @@
+:root {
+  --bg-void: #070709;
+  --bg-panel: #0e0e12;
+  --bg-elevated: #16161c;
+  --bg-hover: #202028;
+  --bg-card: #121217;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.15);
+  --red-main: #ef4444;
+  --red-deep: #b91c1c;
+  --red-glow: rgba(239, 68, 68, 0.35);
+  --red-soft: rgba(239, 68, 68, 0.14);
+  --text-primary: #f4f4f6;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+  --green-online: #22c55e;
+  --max-width: 680px;
+  --radius-dock: 14px;
+  --radius-panel: 18px;
+  --radius-btn: 10px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  height: 100%;
+  background: transparent;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+.zoraq-shell {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(100vw - 24px);
+  max-width: var(--max-width);
+  z-index: 99999;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.zoraq-shell > * {
+  pointer-events: auto;
+}
+
+/* ================= BARRA SUPERIOR ================= */
+.zoraq-dock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px 8px 14px;
+  background: rgba(14, 14, 18, 0.94);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--border-subtle);
+  border-top-color: rgba(239, 68, 68, 0.4);
+  border-radius: var(--radius-dock);
+  box-shadow:
+    0 14px 36px -8px rgba(0, 0, 0, 0.88),
+    0 0 24px -6px var(--red-glow);
+}
+
+.zoraq-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.zoraq-logo-box {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: linear-gradient(145deg, #1d1d24, #09090c);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.zoraq-logo-box svg {
+  width: 19px;
+  height: 19px;
+  filter: drop-shadow(0 0 6px rgba(239, 68, 68, 0.6));
+}
+
+.zoraq-led {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--red-main);
+  box-shadow: 0 0 8px var(--red-main);
+}
+
+.zoraq-led.is-live {
+  background: var(--green-online);
+  box-shadow: 0 0 9px var(--green-online);
+}
+
+.zoraq-title-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.zoraq-name {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
+}
+
+.zoraq-status {
+  font-size: 12px;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.zoraq-dock-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.zoraq-icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-btn);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.zoraq-icon-btn:hover,
+.zoraq-icon-btn.is-active {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+  border-color: rgba(239, 68, 68, 0.45);
+}
+
+.zoraq-pill-btn {
+  height: 34px;
+  padding: 0 11px;
+  border-radius: var(--radius-btn);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.zoraq-pill-btn:hover,
+.zoraq-pill-btn.is-active {
+  background: var(--red-soft);
+  border-color: rgba(239, 68, 68, 0.5);
+  color: #fecaca;
+}
+
+.zoraq-chat-trigger {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: var(--radius-btn);
+  border: 1px solid rgba(248, 113, 113, 0.4);
+  background: linear-gradient(135deg, var(--red-main), var(--red-deep));
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  box-shadow: 0 4px 16px -3px var(--red-glow);
+  transition: transform 0.12s ease, filter 0.15s ease;
+}
+
+.zoraq-chat-trigger:hover {
+  filter: brightness(1.08);
+}
+
+.zoraq-chat-trigger:active {
+  transform: scale(0.98);
+}
+
+/* ================= VENTANA DESPLEGABLE ================= */
+.zoraq-panel {
+  display: none;
+  flex-direction: column;
+  max-height: calc(100vh - 104px);
+  background: rgba(12, 12, 16, 0.97);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-panel);
+  box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.92);
+  overflow: hidden;
+}
+
+.zoraq-panel.is-open {
+  display: flex;
+  animation: zoraqFadeIn 0.18s ease-out;
+}
+
+@keyframes zoraqFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.zoraq-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  background: rgba(20, 20, 26, 0.85);
+  border-bottom: 1px solid var(--border-subtle);
+  flex-wrap: wrap;
+}
+
+.zoraq-header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.zoraq-mini-name {
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.zoraq-online {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: #4ade80;
+}
+
+.zoraq-online-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--green-online);
+}
+
+.zoraq-mode-switch {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--bg-void);
+  border: 1px solid var(--border-subtle);
+  gap: 2px;
+}
+
+.zoraq-mode-btn {
+  padding: 5px 10px;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.zoraq-mode-btn.is-active {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+}
+
+.zoraq-new-chat-btn {
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.zoraq-new-chat-btn:hover {
+  color: var(--text-primary);
+  background: var(--bg-elevated);
+}
+
+.zoraq-header-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.zoraq-model-select {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: 12px;
+  outline: none;
+  cursor: pointer;
+}
+
+.zoraq-model-select:focus {
+  border-color: rgba(239, 68, 68, 0.5);
+}
+
+.zoraq-sm-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.zoraq-sm-btn:hover,
+.zoraq-sm-btn.is-active {
+  color: var(--text-primary);
+  background: var(--bg-hover);
+  border-color: rgba(239, 68, 68, 0.45);
+}
+
+/* ================= CUERPO PRINCIPAL ================= */
+.zoraq-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: radial-gradient(circle at 50% 10%, rgba(239, 68, 68, 0.08), transparent 58%);
+}
+
+.zoraq-welcome {
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+.zoraq-welcome-logo {
+  width: 52px;
+  height: 52px;
+  border-radius: 15px;
+  background: linear-gradient(145deg, #1d1d24, #09090c);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 28px -4px var(--red-glow);
+}
+
+.zoraq-welcome-logo svg {
+  width: 28px;
+  height: 28px;
+}
+
+.zoraq-welcome h2 {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.zoraq-welcome p {
+  max-width: 440px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.zoraq-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 520px;
+  margin-top: 4px;
+}
+
+.zoraq-chip {
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.zoraq-chip:hover {
+  background: var(--bg-hover);
+  border-color: rgba(239, 68, 68, 0.45);
+  transform: translateY(-1px);
+}
+
+.zoraq-hint {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.zoraq-hint code {
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.05);
+  padding: 1px 5px;
+  border-radius: 5px;
+}
+
+/* ================= MENSAJES ================= */
+.zoraq-msg {
+  max-width: 82%;
+  padding: 11px 14px;
+  border-radius: 14px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.zoraq-msg.user {
+  align-self: flex-end;
+  background: linear-gradient(135deg, var(--red-main), var(--red-deep));
+  color: #ffffff;
+  border-bottom-right-radius: 4px;
+}
+
+.zoraq-msg.assistant {
+  align-self: flex-start;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  border-bottom-left-radius: 4px;
+}
+
+.zoraq-msg.system-note {
+  align-self: center;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.25);
+  color: #fca5a5;
+  font-size: 12px;
+  padding: 7px 12px;
+  border-radius: 10px;
+}
+
+/* ================= MODO LIVE AUDIO ================= */
+.zoraq-live-box {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 28px 16px;
+  text-align: center;
+}
+
+.zoraq-live-box.is-active {
+  display: flex;
+}
+
+.zoraq-live-ring {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: rgba(239, 68, 68, 0.14);
+  border: 1.5px solid rgba(239, 68, 68, 0.6);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 30px var(--red-glow);
+  animation: zoraqPulse 1.8s infinite ease-in-out;
+}
+
+@keyframes zoraqPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+
+/* ================= MENÚ DE CONFIGURACIÓN ================= */
+.zoraq-settings-view {
+  display: none;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.zoraq-settings-view.is-active {
+  display: flex;
+}
+
+.zoraq-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.zoraq-card-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.zoraq-card-sub {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: -6px;
+}
+
+.zoraq-lang-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.zoraq-lang-btn {
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.zoraq-lang-btn:hover {
+  color: var(--text-primary);
+  background: var(--bg-hover);
+}
+
+.zoraq-lang-btn.is-active {
+  background: var(--red-soft);
+  border-color: rgba(239, 68, 68, 0.55);
+  color: #ffffff;
+}
+
+.zoraq-field-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.zoraq-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.zoraq-input-group {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.zoraq-input,
+.zoraq-select-full {
+  width: 100%;
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  outline: none;
+}
+
+.zoraq-input:focus,
+.zoraq-select-full:focus {
+  border-color: rgba(239, 68, 68, 0.55);
+}
+
+.zoraq-mini-action {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.zoraq-mini-action:hover {
+  background: var(--bg-hover);
+  border-color: rgba(239, 68, 68, 0.45);
+}
+
+.zoraq-range {
+  width: 100%;
+  accent-color: var(--red-main);
+  cursor: pointer;
+}
+
+.zoraq-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+.zoraq-switch {
+  position: relative;
+  width: 40px;
+  height: 22px;
+  appearance: none;
+  background: #27272f;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  flex-shrink: 0;
+}
+
+.zoraq-switch:checked {
+  background: var(--red-main);
+  border-color: rgba(248, 113, 113, 0.5);
+}
+
+.zoraq-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 0.15s ease;
+}
+
+.zoraq-switch:checked::after {
+  transform: translateX(18px);
+}
+
+.zoraq-settings-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.zoraq-save-btn {
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid rgba(248, 113, 113, 0.4);
+  background: linear-gradient(135deg, var(--red-main), var(--red-deep));
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.zoraq-save-btn:hover {
+  filter: brightness(1.08);
+}
+
+.zoraq-api-badge {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+/* ================= COMPOSER / INPUT ================= */
+.zoraq-footer {
+  padding: 10px 14px 12px;
+  background: rgba(16, 16, 21, 0.92);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.zoraq-footer.is-hidden {
+  display: none;
+}
+
+.zoraq-input-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 13px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  transition: border-color 0.15s ease;
+}
+
+.zoraq-input-box:focus-within {
+  border-color: rgba(239, 68, 68, 0.55);
+}
+
+.zoraq-tool-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.zoraq-tool-btn:hover {
+  color: var(--text-primary);
+  background: var(--bg-hover);
+}
+
+.zoraq-textarea {
+  flex: 1;
+  min-height: 24px;
+  max-height: 110px;
+  padding: 4px 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 13.5px;
+  line-height: 1.4;
+  resize: none;
+  outline: none;
+}
+
+.zoraq-textarea::placeholder {
+  color: var(--text-muted);
+}
+
+.zoraq-send-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid rgba(248, 113, 113, 0.4);
+  background: linear-gradient(135deg, var(--red-main), var(--red-deep));
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.zoraq-send-btn:hover {
+  filter: brightness(1.08);
+}
+
+.zoraq-shortcuts {
+  margin-top: 7px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+@media (max-width: 560px) {
+  .zoraq-status {
+    display: none;
+  }
+  .zoraq-lang-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

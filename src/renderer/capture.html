@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Recortar pantalla</title>
+    <style>
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        background: transparent;
+        overflow: hidden;
+        cursor: crosshair;
+        user-select: none;
+        font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+      }
+
+      #hint {
+        position: fixed;
+        top: 22px;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 8px 14px;
+        border-radius: 999px;
+        background: rgba(9, 9, 11, 0.9);
+        border: 1px solid rgba(239, 68, 68, 0.45);
+        color: #f4f4f5;
+        font-size: 12px;
+        letter-spacing: 0.01em;
+        pointer-events: none;
+        z-index: 3;
+      }
+
+      #shade {
+        position: fixed;
+        inset: 0;
+        background: rgba(9, 9, 11, 0.35);
+        z-index: 1;
+      }
+
+      #box {
+        position: fixed;
+        display: none;
+        border: 1px solid #ef4444;
+        background: transparent;
+        box-shadow: 0 0 0 9999px rgba(9, 9, 11, 0.45);
+        z-index: 2;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="shade"></div>
+    <div id="box"></div>
+    <div id="hint">Arrastra para recortar · Esc para cancelar</div>
+    <script src="capture.js"></script>
+  </body>
+</html>

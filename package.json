@@ -1,0 +1,31 @@
+{
+  "name": "zoraq",
+  "productName": "Zoraq",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Zoraq: asistente de IA multi-proveedor con voz, dock superior fijo, chat, modo Live y ajustes.",
+  "author": "Zoraq contributors",
+  "license": "MIT",
+  "homepage": "https://github.com/r00tq-sh/zoraq",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/r00tq-sh/zoraq.git"
+  },
+  "main": "src/main/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron .",
+    "check": "node scripts/check.mjs",
+    "pack": "node scripts/build.cjs --target=current --dir",
+    "dist": "node scripts/build.cjs --target=current",
+    "dist:win": "node scripts/build.cjs --target=win",
+    "dist:linux": "node scripts/build.cjs --target=linux",
+    "dist:mac": "node scripts/build.cjs --target=mac",
+    "manifest": "node scripts/make-manifest.mjs",
+    "web": "bun src/server/server.ts"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  }
+}
