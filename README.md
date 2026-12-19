@@ -86,6 +86,7 @@ Con Ollama el chat funciona en local y no necesita clave. El modo Live y el dict
 - Palmadas configurables para abrir el dictado.
 - Atajo global `Ctrl+Shift+Space` para abrir el chat y atajo para enviar el texto seleccionado.
 - Ajustes completos: proveedores de IA, modelo, voz, idioma, tono, temperatura, atajos, inicio con Windows, notificaciones y datos.
+- Apariencia personalizable: temas de color (Carmesí, Océano, Esmeralda, Violeta, Ámbar, Rosa), modo claro/oscuro, colores del fondo del chat y de las burbujas, e icono de la aplicación propio (PNG, JPG o WebP).
 - Actualizador integrado: versión actual, versión nueva, changelog y descarga/aplicación.
 - Multiplataforma: Windows (portable), Linux (AppImage, `.deb`, `.tar.gz`) y configuración lista para macOS.
 
@@ -178,7 +179,7 @@ zoraq/
 │  │  ├─ app.js
 │  │  ├─ widget.html / widget.js / widget.css
 │  │  ├─ capture.html / capture.js
-│  │  ├─ zoraq-ui.css / zoraq-app.css / styles.css
+│  │  ├─ zoraq-ui.css / zoraq-app.css / theme.css / styles.css
 │  │  ├─ fonts/ y logos
 │  └─ server/
 │     └─ server.ts              Servidor local opcional (modo navegador)

@@ -27,6 +27,7 @@ const required = [
   "src/renderer/widget.js",
   "src/renderer/zoraq-ui.css",
   "src/renderer/zoraq-app.css",
+  "src/renderer/theme.css",
   "scripts/build.cjs",
   "scripts/make-manifest.mjs",
   ".github/workflows/build.yml",

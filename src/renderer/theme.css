@@ -1,0 +1,292 @@
+/* ===================================================================== */
+/*  Tema de Zoraq: paleta completa, colores del chat e icono             */
+/*  app.js cambia estas variables según el tema elegido en Ajustes.      */
+/* ===================================================================== */
+
+:root {
+  --bg: #070709;
+  --bg-rgb: 7, 7, 9;
+  --bg-soft: #0e0e12;
+  --bg-soft-rgb: 14, 14, 18;
+  --panel: #121217;
+  --panel-rgb: 18, 18, 23;
+  --panel-2: #16161c;
+  --panel-2-rgb: 22, 22, 28;
+  --bg-void: #070709;
+  --bg-panel: #0e0e12;
+  --bg-elevated: #16161c;
+  --bg-hover: #202028;
+  --bg-card: #121217;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.15);
+  --text: #f4f4f6;
+  --text-primary: #f4f4f6;
+  --text-soft: #a1a1aa;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+  --accent: #ef4444;
+  --accent-2: #f87171;
+  --accent-deep: #b91c1c;
+  --accent-deeper: #991b1b;
+  --accent-light: #fca5a5;
+  --accent-pale: #fecaca;
+  --accent-rgb: 239, 68, 68;
+  --red-main: #ef4444;
+  --red-deep: #b91c1c;
+  --red-glow: rgba(239, 68, 68, 0.35);
+  --red-soft: rgba(239, 68, 68, 0.14);
+  --danger: #ef4444;
+  --user-bubble: #ef4444;
+  --user-bubble-gradient: linear-gradient(135deg, #ef4444, #b91c1c);
+  --user-text: #ffffff;
+  --assistant-bubble: #16161c;
+  --assistant-text: #f4f4f6;
+  --chat-bg: #0c0c10;
+  --chat-header: #16161a;
+  --chat-footer: #111115;
+  --chat-text: #f4f4f6;
+  --chat-muted: #a1a1aa;
+  --chat-border: rgba(244, 244, 246, 0.1);
+  --chat-border-strong: rgba(244, 244, 246, 0.2);
+  --chat-elevated: #1c1c20;
+  --chat-card: #16161a;
+  --chat-hover: #24242a;
+  --chat-code-bg: rgba(244, 244, 246, 0.12);
+  --chat-pre-bg: #08080b;
+  --shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.92), 0 0 40px -10px rgba(239, 68, 68, 0.18);
+}
+
+/* ---------- Chat: fondo, texto y burbujas con los colores elegidos ---------- */
+
+.zoraq-panel {
+  background: var(--chat-bg) !important;
+  color: var(--chat-text);
+  --text: var(--chat-text);
+  --text-primary: var(--chat-text);
+  --text-soft: var(--chat-muted);
+  --text-secondary: var(--chat-muted);
+  --text-muted: var(--chat-muted);
+  --border: var(--chat-border);
+  --border-subtle: var(--chat-border);
+  --border-strong: var(--chat-border-strong);
+  --bg: var(--chat-bg);
+  --bg-soft: var(--chat-bg);
+  --bg-void: var(--chat-bg);
+  --bg-panel: var(--chat-bg);
+  --bg-elevated: var(--chat-elevated);
+  --bg-card: var(--chat-card);
+  --bg-hover: var(--chat-hover);
+}
+
+.zoraq-panel-header {
+  background: var(--chat-header) !important;
+}
+
+.zoraq-footer {
+  background: var(--chat-footer) !important;
+}
+
+.zoraq-body {
+  background: radial-gradient(circle at 50% 10%, rgba(var(--accent-rgb), 0.1), transparent 58%) !important;
+}
+
+.msg .bubble {
+  background: var(--assistant-bubble) !important;
+  color: var(--assistant-text) !important;
+  border-color: var(--chat-border) !important;
+}
+
+.msg.user .bubble {
+  background: var(--user-bubble-gradient) !important;
+  color: var(--user-text) !important;
+  border-color: transparent !important;
+}
+
+.msg .bubble a {
+  color: var(--accent-light);
+}
+
+.msg.user .bubble a {
+  color: var(--user-text);
+}
+
+.msg .bubble code {
+  background: var(--chat-code-bg);
+  color: inherit;
+}
+
+.msg .bubble pre {
+  background: var(--chat-pre-bg) !important;
+  border-color: var(--chat-border) !important;
+}
+
+.msg .bubble pre code {
+  background: transparent;
+}
+
+.zoraq-welcome-logo {
+  overflow: hidden;
+}
+
+.zoraq-welcome-custom-icon {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  display: block;
+}
+
+/* ---------- Ajustes: apariencia e icono ---------- */
+
+.zq-theme-presets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(116px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.zq-theme-preset {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.zq-theme-preset:hover {
+  border-color: rgba(var(--accent-rgb), 0.5);
+  background: var(--bg-hover);
+}
+
+.zq-theme-preset.is-active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), 0 0 14px -4px var(--red-glow);
+}
+
+.zq-theme-swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  flex: 0 0 18px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: linear-gradient(135deg, var(--accent), var(--bg-soft));
+}
+
+.zq-theme-swatch.is-custom {
+  background: conic-gradient(#ef4444, #f59e0b, #22c55e, #3b82f6, #a855f7, #ef4444);
+}
+
+.zq-color-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.zq-color-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: 12px;
+  min-width: 0;
+}
+
+.zq-color-field > span {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.zq-color-name {
+  color: var(--text-primary);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.zq-color-hex {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  text-transform: uppercase;
+}
+
+.zq-color-field input[type="color"] {
+  width: 32px !important;
+  height: 26px !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0;
+  border: 1px solid var(--border-strong) !important;
+  border-radius: 7px;
+  background: transparent !important;
+  cursor: pointer;
+  flex: 0 0 32px;
+}
+
+.zq-appearance-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.zq-icon-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.zq-icon-preview {
+  width: 58px;
+  height: 58px;
+  border-radius: 14px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  box-shadow: 0 0 20px -6px var(--red-glow);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  flex: 0 0 58px;
+}
+
+.zq-icon-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.zq-icon-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.zoraq-mini-action:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (max-width: 560px) {
+  .zq-color-grid {
+    grid-template-columns: 1fr;
+  }
+}

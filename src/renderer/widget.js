@@ -7,6 +7,41 @@ const settingsButton = document.getElementById("zoraq-dock-settings");
 const liveButton = document.getElementById("zoraq-dock-live");
 const statusLabel = document.getElementById("zoraq-dock-status");
 const ledLabel = document.getElementById("zoraq-dock-led");
+const dockIconImg = document.getElementById("zoraq-dock-icon");
+const dockLogoSvg = document.querySelector(".zoraq-logo-box svg");
+
+/* ---------------- Apariencia (tema e icono de la app) ---------------- */
+
+function applyWidgetAppearance(data) {
+  if (!data) return;
+  if (data.vars && typeof data.vars === "object") {
+    for (const [name, value] of Object.entries(data.vars)) {
+      if (!name.startsWith("--") || typeof value !== "string") continue;
+      document.documentElement.style.setProperty(name, value);
+    }
+  }
+  const icon = typeof data.iconDataUrl === "string" && data.iconDataUrl.startsWith("data:image/") ? data.iconDataUrl : "";
+  if (dockIconImg) {
+    if (icon) {
+      dockIconImg.src = icon;
+      dockIconImg.hidden = false;
+      if (dockLogoSvg) dockLogoSvg.style.display = "none";
+    } else {
+      dockIconImg.hidden = true;
+      dockIconImg.removeAttribute("src");
+      if (dockLogoSvg) dockLogoSvg.style.display = "";
+    }
+  }
+  document.documentElement.dataset.theme = data.theme === "light" ? "light" : "dark";
+}
+
+bridge?.onAppearance?.(applyWidgetAppearance);
+if (bridge?.appearanceGet) {
+  bridge
+    .appearanceGet()
+    .then(applyWidgetAppearance)
+    .catch(() => {});
+}
 
 voiceButton?.addEventListener("click", () => bridge?.openChat({ type: "voice" }));
 // El botón de chispa abre las acciones rápidas en el chat.

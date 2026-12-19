@@ -9,6 +9,20 @@ const els = {
   newChat: $("zoraq-new-chat"),
   openSettingsBtn: $("zoraq-tab-settings"),
   toggleTheme: $("toggleTheme"),
+  themePresetGrid: $("themePresetGrid"),
+  themeAccentColor: $("themeAccentColor"),
+  themeChatBgColor: $("themeChatBgColor"),
+  themeAssistantBubbleColor: $("themeAssistantBubbleColor"),
+  themeUserBubbleColor: $("themeUserBubbleColor"),
+  themeAccentHex: $("themeAccentHex"),
+  themeChatBgHex: $("themeChatBgHex"),
+  themeAssistantBubbleHex: $("themeAssistantBubbleHex"),
+  themeUserBubbleHex: $("themeUserBubbleHex"),
+  themeResetBtn: $("themeResetBtn"),
+  appIconPreview: $("appIconPreview"),
+  appIconChooseBtn: $("appIconChooseBtn"),
+  appIconClearBtn: $("appIconClearBtn"),
+  appIconInput: $("appIconInput"),
   openSidebar: $("openSidebar"),
   closeSidebar: $("closeSidebar"),
   chatTitle: $("chatTitle"),
@@ -150,6 +164,38 @@ const DEFAULT_SYSTEM_PROMPT = PROMPT_PRESETS.identidad;
 
 const SETTINGS_KEY = "asistente.settings.v1";
 
+/* ---------------- Apariencia: temas, colores e icono ---------------- */
+
+const THEME_CUSTOM = "personalizado";
+const THEME_PRESETS = {
+  carmesi: { label: "Carmesí", accent: "#ef4444", chatBg: "#0c0c10", assistant: "#16161c", user: "#ef4444" },
+  oceano: { label: "Océano", accent: "#3b82f6", chatBg: "#0a1424", assistant: "#13233d", user: "#2563eb" },
+  esmeralda: { label: "Esmeralda", accent: "#10b981", chatBg: "#071a13", assistant: "#0f2a20", user: "#059669" },
+  violeta: { label: "Violeta", accent: "#a855f7", chatBg: "#130d24", assistant: "#1f1738", user: "#8b5cf6" },
+  ambar: { label: "Ámbar", accent: "#f59e0b", chatBg: "#1b1409", assistant: "#2a2011", user: "#d97706" },
+  rosa: { label: "Rosa", accent: "#ec4899", chatBg: "#1d0c19", assistant: "#2b1527", user: "#db2777" },
+};
+const THEME_COLOR_BINDINGS = [
+  { key: "themeAccent", input: "themeAccentColor", hex: "themeAccentHex" },
+  { key: "themeChatBg", input: "themeChatBgColor", hex: "themeChatBgHex" },
+  { key: "themeAssistantBubble", input: "themeAssistantBubbleColor", hex: "themeAssistantBubbleHex" },
+  { key: "themeUserBubble", input: "themeUserBubbleColor", hex: "themeUserBubbleHex" },
+];
+
+function isValidHexColor(value) {
+  return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
+}
+
+function themePresetValues(id) {
+  const preset = THEME_PRESETS[id] || THEME_PRESETS.carmesi;
+  return {
+    themeAccent: preset.accent,
+    themeChatBg: preset.chatBg,
+    themeAssistantBubble: preset.assistant,
+    themeUserBubble: preset.user,
+  };
+}
+
 const defaultSettings = {
   apiKey: "",
   model: "",
@@ -166,6 +212,12 @@ const defaultSettings = {
   provider: "gemini",
   updateUrl: "",
   theme: "dark",
+  themePreset: "carmesi",
+  themeAccent: "#ef4444",
+  themeChatBg: "#0c0c10",
+  themeAssistantBubble: "#16161c",
+  themeUserBubble: "#ef4444",
+  appIcon: "",
   shortcut: "CommandOrControl+Shift+Space",
   quickPrompts: [
     { label: "✨ Resumen", prompt: "Resume este texto en 3 puntos clave y dime cuál es la conclusión principal: " },
@@ -203,6 +255,19 @@ function loadSettings() {
     if (!Array.isArray(loaded.routines)) loaded.routines = [];
     if (!["baja", "media", "alta"].includes(loaded.clapSensitivity)) loaded.clapSensitivity = "media";
     if (!loaded.usage || typeof loaded.usage !== "object") loaded.usage = { date: "", count: 0 };
+    if (loaded.theme !== "light") loaded.theme = "dark";
+    if (loaded.themePreset !== THEME_CUSTOM && !THEME_PRESETS[loaded.themePreset]) loaded.themePreset = "carmesi";
+    if (loaded.themePreset !== THEME_CUSTOM) {
+      Object.assign(loaded, themePresetValues(loaded.themePreset));
+    } else {
+      const fallback = themePresetValues("carmesi");
+      for (const key of Object.keys(fallback)) {
+        if (!isValidHexColor(loaded[key])) loaded[key] = fallback[key];
+      }
+    }
+    if (typeof loaded.appIcon !== "string" || (loaded.appIcon && !loaded.appIcon.startsWith("data:image/"))) {
+      loaded.appIcon = "";
+    }
     return loaded;
   } catch {
     return { ...defaultSettings };
@@ -216,6 +281,411 @@ function saveSettings() {
     /* sin espacio: los ajustes se pierden al recargar */
   }
   syncActiveProviderFromSettings();
+}
+
+/* ---------------- Apariencia: cálculo de colores, tema e icono ---------------- */
+
+function hexToRgb(hex) {
+  const clean = String(hex || "").replace("#", "");
+  if (!/^[0-9a-f]{6}$/i.test(clean)) return { r: 239, g: 68, b: 68 };
+  const n = parseInt(clean, 16);
+  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+}
+
+function rgbCss(hex) {
+  const { r, g, b } = hexToRgb(hex);
+  return `${r}, ${g}, ${b}`;
+}
+
+function mixHex(a, b, amount) {
+  const A = hexToRgb(a);
+  const B = hexToRgb(b);
+  const t = Math.max(0, Math.min(1, Number(amount) || 0));
+  const toHex = (v) => Math.round(v).toString(16).padStart(2, "0");
+  return `#${toHex(A.r + (B.r - A.r) * t)}${toHex(A.g + (B.g - A.g) * t)}${toHex(A.b + (B.b - A.b) * t)}`;
+}
+
+function relativeLuminance(hex) {
+  const { r, g, b } = hexToRgb(hex);
+  const channel = (v) => {
+    const x = v / 255;
+    return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+}
+
+function readableText(hex, dark = "#151519", light = "#ffffff") {
+  return relativeLuminance(hex) > 0.48 ? dark : light;
+}
+
+function effectiveThemeColors() {
+  const custom = settings.themePreset === THEME_CUSTOM;
+  const preset = THEME_PRESETS[settings.themePreset] || THEME_PRESETS.carmesi;
+  const light = settings.theme === "light";
+  const accent = custom ? settings.themeAccent : preset.accent;
+  let chatBg;
+  let assistant;
+  let user;
+  if (custom) {
+    chatBg = settings.themeChatBg;
+    assistant = settings.themeAssistantBubble;
+    user = settings.themeUserBubble;
+  } else if (light) {
+    chatBg = "#ffffff";
+    assistant = "#f4f4f5";
+    user = mixHex(accent, "#000000", 0.18);
+  } else {
+    chatBg = preset.chatBg;
+    assistant = preset.assistant;
+    user = preset.user;
+  }
+  return { custom, light, accent, chatBg, assistant, user };
+}
+
+function computeAppearanceVars() {
+  const { light, accent, chatBg, assistant, user } = effectiveThemeColors();
+  const accentRgb = rgbCss(accent);
+  const surface = light
+    ? {
+        bg: mixHex("#f6f6f7", accent, 0.03),
+        bgSoft: mixHex("#ffffff", accent, 0.02),
+        panel: mixHex("#ffffff", accent, 0.02),
+        panel2: mixHex("#f4f4f5", accent, 0.04),
+        elevated: mixHex("#eef0f4", accent, 0.05),
+        hover: mixHex("#e4e7ee", accent, 0.08),
+        card: mixHex("#ffffff", accent, 0.02),
+        text: "#18181b",
+        textSoft: "#52525b",
+        muted: "#71717a",
+        border: "rgba(9, 9, 11, 0.12)",
+        borderSubtle: "rgba(9, 9, 11, 0.08)",
+        borderStrong: "rgba(9, 9, 11, 0.18)",
+        shadow: "0 20px 45px -18px rgba(9, 9, 11, 0.25)",
+      }
+    : {
+        bg: mixHex("#08080b", accent, 0.04),
+        bgSoft: mixHex("#0e0e12", accent, 0.05),
+        panel: mixHex("#121217", accent, 0.05),
+        panel2: mixHex("#16161c", accent, 0.06),
+        elevated: mixHex("#1d1d24", accent, 0.07),
+        hover: mixHex("#27272e", accent, 0.09),
+        card: mixHex("#121217", accent, 0.04),
+        text: "#f4f4f6",
+        textSoft: "#a1a1aa",
+        muted: "#71717a",
+        border: "rgba(255, 255, 255, 0.08)",
+        borderSubtle: "rgba(255, 255, 255, 0.08)",
+        borderStrong: "rgba(255, 255, 255, 0.15)",
+        shadow: `0 24px 60px -12px rgba(0, 0, 0, 0.92), 0 0 40px -10px rgba(${accentRgb}, 0.18)`,
+      };
+
+  const chatText = readableText(chatBg);
+  const assistantText = readableText(assistant);
+  const userText = readableText(user);
+  const chatMuted = mixHex(chatText, chatBg, 0.35);
+  const chatTextRgb = rgbCss(chatText);
+  const accentDeep = mixHex(accent, "#000000", 0.28);
+
+  return {
+    "--bg": surface.bg,
+    "--bg-rgb": rgbCss(surface.bg),
+    "--bg-soft": surface.bgSoft,
+    "--bg-soft-rgb": rgbCss(surface.bgSoft),
+    "--panel": surface.panel,
+    "--panel-rgb": rgbCss(surface.panel),
+    "--panel-2": surface.panel2,
+    "--panel-2-rgb": rgbCss(surface.panel2),
+    "--bg-void": surface.bg,
+    "--bg-panel": surface.bgSoft,
+    "--bg-elevated": surface.elevated,
+    "--bg-hover": surface.hover,
+    "--bg-card": surface.card,
+    "--border": surface.border,
+    "--border-subtle": surface.borderSubtle,
+    "--border-strong": surface.borderStrong,
+    "--text": surface.text,
+    "--text-primary": surface.text,
+    "--text-soft": surface.textSoft,
+    "--text-secondary": surface.textSoft,
+    "--text-muted": surface.muted,
+    "--accent": accent,
+    "--accent-2": mixHex(accent, "#ffffff", 0.28),
+    "--accent-deep": accentDeep,
+    "--accent-deeper": mixHex(accent, "#000000", 0.42),
+    "--accent-light": mixHex(accent, "#ffffff", 0.58),
+    "--accent-pale": mixHex(accent, "#ffffff", 0.82),
+    "--accent-rgb": accentRgb,
+    "--red-main": accent,
+    "--red-deep": accentDeep,
+    "--red-glow": `rgba(${accentRgb}, 0.35)`,
+    "--red-soft": `rgba(${accentRgb}, 0.14)`,
+    "--danger": accent,
+    "--user-bubble": user,
+    "--user-bubble-gradient": `linear-gradient(135deg, ${user}, ${mixHex(user, "#000000", 0.26)})`,
+    "--user-text": userText,
+    "--assistant-bubble": assistant,
+    "--assistant-text": assistantText,
+    "--chat-bg": chatBg,
+    "--chat-header": mixHex(chatBg, chatText, 0.055),
+    "--chat-footer": mixHex(chatBg, chatText, 0.03),
+    "--chat-text": chatText,
+    "--chat-muted": chatMuted,
+    "--chat-border": `rgba(${chatTextRgb}, 0.12)`,
+    "--chat-border-strong": `rgba(${chatTextRgb}, 0.22)`,
+    "--chat-elevated": mixHex(chatBg, chatText, 0.07),
+    "--chat-card": mixHex(chatBg, chatText, 0.045),
+    "--chat-hover": mixHex(chatBg, chatText, 0.12),
+    "--chat-code-bg": `rgba(${chatTextRgb}, 0.12)`,
+    "--chat-pre-bg": mixHex(chatBg, "#000000", 0.35),
+    "--shadow": surface.shadow,
+  };
+}
+
+let appearanceSyncTimer = null;
+
+function syncAppearanceToMain(vars) {
+  if (!desktop?.appearanceSave) return;
+  const payload = vars || computeAppearanceVars();
+  clearTimeout(appearanceSyncTimer);
+  appearanceSyncTimer = setTimeout(() => {
+    try {
+      Promise.resolve(desktop.appearanceSave({ vars: payload, theme: settings.theme })).catch(() => {});
+    } catch {
+      /* ventana sin puente */
+    }
+  }, 80);
+}
+
+function applyAppearance() {
+  const vars = computeAppearanceVars();
+  const root = document.documentElement;
+  for (const [name, value] of Object.entries(vars)) root.style.setProperty(name, value);
+  root.dataset.theme = settings.theme;
+  root.style.colorScheme = settings.theme === "light" ? "light" : "dark";
+  if (els.toggleTheme) {
+    els.toggleTheme.title = settings.theme === "dark" ? "Cambiar a tema claro" : "Cambiar a tema oscuro";
+  }
+  syncAppearanceToMain(vars);
+}
+
+function applyAppIcon() {
+  const icon = typeof settings.appIcon === "string" && settings.appIcon.startsWith("data:image/") ? settings.appIcon : "";
+  const brandSrc = icon || "logo-z.png";
+  document.querySelectorAll("img.brand-mark, .msg .avatar img").forEach((img) => {
+    img.src = brandSrc;
+  });
+  const welcome = document.querySelector(".zoraq-welcome-logo");
+  if (welcome) {
+    let img = document.getElementById("zoraqWelcomeIcon");
+    const svg = welcome.querySelector("svg");
+    if (icon) {
+      if (!img) {
+        img = document.createElement("img");
+        img.id = "zoraqWelcomeIcon";
+        img.className = "zoraq-welcome-custom-icon";
+        img.alt = "";
+        welcome.append(img);
+      }
+      img.src = icon;
+      img.hidden = false;
+      if (svg) svg.style.display = "none";
+    } else {
+      if (img) {
+        img.hidden = true;
+        img.removeAttribute("src");
+      }
+      if (svg) svg.style.display = "";
+    }
+  }
+  const favicon = document.querySelector('link[rel="icon"]');
+  if (favicon) favicon.href = icon || "logo.png";
+  if (els.appIconPreview) els.appIconPreview.src = icon || "logo.png";
+  if (els.appIconClearBtn) els.appIconClearBtn.disabled = !icon;
+}
+
+function paintAppearanceControls() {
+  if (els.themePresetGrid) {
+    els.themePresetGrid.querySelectorAll(".zq-theme-preset").forEach((button) => {
+      const active = button.dataset.themePreset === settings.themePreset;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
+  }
+  const effective = effectiveThemeColors();
+  const shown = {
+    themeAccent: effective.accent,
+    themeChatBg: effective.chatBg,
+    themeAssistantBubble: effective.assistant,
+    themeUserBubble: effective.user,
+  };
+  for (const binding of THEME_COLOR_BINDINGS) {
+    const value = shown[binding.key];
+    if (!isValidHexColor(value)) continue;
+    const input = $(binding.input);
+    if (input) input.value = value.toLowerCase();
+    const hex = $(binding.hex);
+    if (hex) hex.textContent = value.toUpperCase();
+  }
+  applyAppIcon();
+}
+
+function selectThemePreset(id) {
+  if (id !== THEME_CUSTOM) {
+    const preset = THEME_PRESETS[id];
+    if (!preset) return;
+    settings.themePreset = id;
+    Object.assign(settings, themePresetValues(id));
+    saveSettings();
+    applyAppearance();
+    paintAppearanceControls();
+    settingsChanged();
+    toast(`Tema: ${preset.label}`);
+    return;
+  }
+  if (settings.themePreset !== THEME_CUSTOM) {
+    const current = effectiveThemeColors();
+    settings.themeAccent = current.accent;
+    settings.themeChatBg = current.chatBg;
+    settings.themeAssistantBubble = current.assistant;
+    settings.themeUserBubble = current.user;
+  }
+  settings.themePreset = THEME_CUSTOM;
+  saveSettings();
+  applyAppearance();
+  paintAppearanceControls();
+  settingsChanged();
+  toast("Tema personalizado: elige tus colores.");
+}
+
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.onerror = () => reject(new Error("No se pudo leer la imagen."));
+    reader.readAsDataURL(file);
+  });
+}
+
+function loadImageElement(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error("Esa imagen no se puede usar. Prueba con PNG, JPG o WebP."));
+    img.src = src;
+  });
+}
+
+async function makeAppIcon(file) {
+  if (!file || !file.type.startsWith("image/")) throw new Error("Elige una imagen PNG, JPG o WebP.");
+  if (file.size > 10 * 1024 * 1024) throw new Error("La imagen es demasiado grande (máximo 10 MB).");
+  const raw = await readFileAsDataUrl(file);
+  const img = await loadImageElement(raw);
+  const width = img.naturalWidth || img.width;
+  const height = img.naturalHeight || img.height;
+  if (!width || !height) throw new Error("Esa imagen no se puede usar.");
+  const size = 256;
+  const side = Math.min(width, height);
+  const sx = (width - side) / 2;
+  const sy = (height - side) / 2;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+  return canvas.toDataURL("image/png");
+}
+
+function initAppearanceControls() {
+  if (els.themePresetGrid && !els.themePresetGrid.dataset.ready) {
+    const buttons = Object.entries(THEME_PRESETS).map(([id, preset]) => {
+      return (
+        `<button type="button" class="zq-theme-preset" data-theme-preset="${id}" aria-pressed="false">` +
+        `<span class="zq-theme-swatch" style="background: linear-gradient(135deg, ${preset.accent}, ${preset.chatBg})"></span>` +
+        `<span>${preset.label}</span></button>`
+      );
+    });
+    buttons.push(
+      `<button type="button" class="zq-theme-preset" data-theme-preset="${THEME_CUSTOM}" aria-pressed="false">` +
+        `<span class="zq-theme-swatch is-custom"></span><span>Personalizado</span></button>`,
+    );
+    els.themePresetGrid.innerHTML = buttons.join("");
+    els.themePresetGrid.dataset.ready = "1";
+    els.themePresetGrid.querySelectorAll("[data-theme-preset]").forEach((button) => {
+      button.addEventListener("click", () => selectThemePreset(button.dataset.themePreset));
+    });
+  }
+
+  for (const binding of THEME_COLOR_BINDINGS) {
+    const input = $(binding.input);
+    if (!input) continue;
+    input.addEventListener("input", () => {
+      if (!isValidHexColor(input.value)) return;
+      if (settings.themePreset !== THEME_CUSTOM) {
+        const current = effectiveThemeColors();
+        settings.themeAccent = current.accent;
+        settings.themeChatBg = current.chatBg;
+        settings.themeAssistantBubble = current.assistant;
+        settings.themeUserBubble = current.user;
+      }
+      settings.themePreset = THEME_CUSTOM;
+      settings[binding.key] = input.value.toLowerCase();
+      saveSettings();
+      applyAppearance();
+      paintAppearanceControls();
+      settingsChanged();
+    });
+  }
+
+  if (els.themeResetBtn) {
+    els.themeResetBtn.addEventListener("click", () => selectThemePreset("carmesi"));
+  }
+
+  if (els.appIconChooseBtn && els.appIconInput) {
+    els.appIconChooseBtn.addEventListener("click", () => els.appIconInput.click());
+    els.appIconInput.addEventListener("change", async () => {
+      const file = els.appIconInput.files?.[0];
+      if (!file) return;
+      try {
+        const icon = await makeAppIcon(file);
+        settings.appIcon = icon;
+        saveSettings();
+        applyAppIcon();
+        paintAppearanceControls();
+        settingsChanged();
+        try {
+          Promise.resolve(desktop?.appearanceSave?.({ iconDataUrl: icon })).catch(() => {});
+        } catch {
+          /* sin escritorio */
+        }
+        toast("Icono actualizado.");
+      } catch (error) {
+        toast(error?.message || "No se pudo usar esa imagen.", true);
+      } finally {
+        els.appIconInput.value = "";
+      }
+    });
+  }
+
+  if (els.appIconClearBtn) {
+    els.appIconClearBtn.addEventListener("click", () => {
+      if (!settings.appIcon) return;
+      settings.appIcon = "";
+      saveSettings();
+      applyAppIcon();
+      paintAppearanceControls();
+      settingsChanged();
+      try {
+        Promise.resolve(desktop?.appearanceSave?.({ iconDataUrl: null })).catch(() => {});
+      } catch {
+        /* sin escritorio */
+      }
+      toast("Icono predeterminado restaurado.");
+    });
+  }
+
+  paintAppearanceControls();
 }
 
 /* ---------------- Proveedores de IA (multi-proveedor) ---------------- */
@@ -1037,7 +1507,7 @@ function buildMessageEl(message) {
   avatar.className = "avatar";
   if (message.role === "assistant") {
     const mark = document.createElement("img");
-    mark.src = "logo-z.png";
+    mark.src = settings.appIcon || "logo-z.png";
     mark.alt = "";
     avatar.append(mark);
   }
@@ -2994,6 +3464,7 @@ async function loadModels() {
 function openSettings() {
   if (liveMode) stopLiveMode();
   renderProviderControls();
+  paintAppearanceControls();
   if ($("quickModal") && !$("quickModal").hidden) closeQuick();
   renderPromptRows();
   renderCommandRows();
@@ -3081,11 +3552,6 @@ function settingsChanged() {
     els.saveHint.textContent = "Guardado ✓";
     els.saveHint.classList.add("ok");
   }, 400);
-}
-
-function applyTheme() {
-  document.documentElement.dataset.theme = settings.theme;
-  els.toggleTheme.title = settings.theme === "dark" ? "Cambiar a tema claro" : "Cambiar a tema oscuro";
 }
 
 function updateSpeakButton() {
@@ -3239,7 +3705,8 @@ els.toggleSpeak.addEventListener("click", () => {
 els.toggleTheme.addEventListener("click", () => {
   settings.theme = settings.theme === "dark" ? "light" : "dark";
   saveSettings();
-  applyTheme();
+  applyAppearance();
+  paintAppearanceControls();
 });
 
 els.modelSelect.addEventListener("change", () => {
@@ -4794,7 +5261,35 @@ if ($("exportBtn")) {
 /* ---------------- Arranque ---------------- */
 
 async function init() {
-  applyTheme();
+  let savedAppearance = null;
+  if (desktop?.appearanceGet) {
+    try {
+      savedAppearance = await desktop.appearanceGet();
+    } catch {
+      savedAppearance = null;
+    }
+  }
+  if (
+    savedAppearance &&
+    typeof savedAppearance.iconDataUrl === "string" &&
+    savedAppearance.iconDataUrl.startsWith("data:image/") &&
+    !settings.appIcon
+  ) {
+    settings.appIcon = savedAppearance.iconDataUrl;
+    saveSettings();
+  }
+  applyAppearance();
+  initAppearanceControls();
+  applyAppIcon();
+  if (desktop?.appearanceSave) {
+    const payload = { vars: computeAppearanceVars(), theme: settings.theme };
+    if (settings.appIcon) payload.iconDataUrl = settings.appIcon;
+    try {
+      Promise.resolve(desktop.appearanceSave(payload)).catch(() => {});
+    } catch {
+      /* sin escritorio */
+    }
+  }
   await initProviders();
   updateSpeakButton();
   renderChips();

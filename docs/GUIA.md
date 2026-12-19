@@ -50,7 +50,7 @@ Al abrir Zoraq aparece el **dock superior centrado**. Desde ahí puedes abrir:
 
 - **Chat**: conversación con la IA.
 - **Live**: conversación por voz en tiempo real.
-- **Ajustes**: proveedores, modelo, voz, atajos, actualizaciones y datos.
+- **Ajustes**: proveedores, modelo, voz, atajos, actualizaciones, apariencia y datos.
 
 Si no hay ninguna IA configurada, Zoraq te pide una clave de API. Puedes usar:
 

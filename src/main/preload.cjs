@@ -134,4 +134,11 @@ contextBridge.exposeInMainWorld("asistenteDesktop", {
   updaterCheck: (options) => ipcRenderer.invoke("updater:check", options),
   updaterDownload: (options) => ipcRenderer.invoke("updater:download", options),
   updaterInstall: (filePath) => ipcRenderer.invoke("updater:install", filePath),
+
+  // Apariencia: tema de colores e icono de la aplicación
+  appearanceGet: () => ipcRenderer.invoke("appearance:get"),
+  appearanceSave: (data) => ipcRenderer.invoke("appearance:save", data),
+  onAppearance: (callback) => {
+    ipcRenderer.on("appearance:changed", (_event, data) => callback?.(data));
+  },
 });

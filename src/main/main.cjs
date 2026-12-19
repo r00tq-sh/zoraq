@@ -15,6 +15,7 @@ const {
   desktopCapturer,
   dialog,
   Notification,
+  nativeImage,
 } = require("electron");
 const path = require("node:path");
 const os = require("node:os");
@@ -56,6 +57,67 @@ function safeSend(sender, channel, payload) {
   } catch {
     return false;
   }
+}
+
+/* ---------------- Apariencia (tema e icono personalizado) ---------------- */
+
+const APPEARANCE_FILE = () => path.join(app.getPath("userData"), "appearance.json");
+let appearance = { iconDataUrl: null, vars: null, theme: "dark" };
+let appearanceIcon = null;
+
+function loadAppearance() {
+  try {
+    const raw = JSON.parse(fs.readFileSync(APPEARANCE_FILE(), "utf8"));
+    if (!raw || typeof raw !== "object") return;
+    appearance.theme = raw.theme === "light" ? "light" : "dark";
+    if (raw.vars && typeof raw.vars === "object") {
+      const vars = {};
+      for (const [name, value] of Object.entries(raw.vars)) {
+        if (/^--[a-z0-9-]+$/i.test(name) && typeof value === "string" && value.length < 300) vars[name] = value;
+      }
+      appearance.vars = vars;
+    }
+    if (typeof raw.iconDataUrl === "string" && raw.iconDataUrl.startsWith("data:image/") && raw.iconDataUrl.length < 2000000) {
+      const img = nativeImage.createFromDataURL(raw.iconDataUrl);
+      if (!img.isEmpty()) {
+        appearance.iconDataUrl = raw.iconDataUrl;
+        appearanceIcon = img;
+      }
+    }
+  } catch {
+    /* primera ejecución: sin apariencia guardada */
+  }
+}
+
+function saveAppearance() {
+  try {
+    fs.mkdirSync(path.dirname(APPEARANCE_FILE()), { recursive: true });
+    fs.writeFileSync(APPEARANCE_FILE(), JSON.stringify({ ...appearance, iconDataUrl: appearance.iconDataUrl || null }), "utf8");
+  } catch (error) {
+    logLine("app", `apariencia: ${error?.message || error}`);
+  }
+}
+
+function windowIconOption() {
+  return appearanceIcon || path.join(RENDERER_DIR, "logo.png");
+}
+
+function applyIconToWindow(win) {
+  if (!win || win.isDestroyed()) return;
+  try {
+    win.setIcon(windowIconOption());
+  } catch {
+    /* sistema sin icono de ventana */
+  }
+}
+
+function applyIconToAllWindows() {
+  for (const win of [widget, chat, captureOverlay]) applyIconToWindow(win);
+}
+
+function broadcastAppearance() {
+  const payload = { iconDataUrl: appearance.iconDataUrl, vars: appearance.vars, theme: appearance.theme };
+  for (const win of BrowserWindow.getAllWindows()) safeSend(win.webContents, "appearance:changed", payload);
 }
 
 /* ---------------- Ventanas ---------------- */
@@ -128,7 +190,7 @@ function createWidget() {
     alwaysOnTop: true,
     show: false,
     title: "Zoraq",
-    icon: path.join(RENDERER_DIR, "logo.png"),
+    icon: windowIconOption(),
     webPreferences: {
       preload: path.join(__dirname, "preload.cjs"),
       contextIsolation: true,
@@ -203,7 +265,7 @@ function openChat(action) {
     show: false,
     opacity: 0,
     title: "Zoraq",
-    icon: path.join(RENDERER_DIR, "logo.png"),
+    icon: windowIconOption(),
     webPreferences: {
       preload: path.join(__dirname, "preload.cjs"),
       contextIsolation: true,
@@ -925,6 +987,46 @@ ipcMain.handle("log:write", (_event, { scope, message } = {}) => {
 });
 
 /* ---------------- Proveedores de IA: configuración segura local ---------------- */
+
+ipcMain.handle("appearance:get", () => ({
+  ok: true,
+  iconDataUrl: appearance.iconDataUrl || null,
+  vars: appearance.vars || null,
+  theme: appearance.theme,
+}));
+
+ipcMain.handle("appearance:save", (_event, data = {}) => {
+  if (!data || typeof data !== "object") return { ok: false, error: "Datos no válidos." };
+  let iconChanged = false;
+  if (Object.prototype.hasOwnProperty.call(data, "iconDataUrl")) {
+    const raw = data.iconDataUrl;
+    if (raw === null || raw === "") {
+      appearance.iconDataUrl = null;
+      appearanceIcon = null;
+      iconChanged = true;
+    } else if (typeof raw === "string" && raw.startsWith("data:image/") && raw.length < 2000000) {
+      const img = nativeImage.createFromDataURL(raw);
+      if (img.isEmpty()) return { ok: false, error: "La imagen del icono no es válida." };
+      appearance.iconDataUrl = raw;
+      appearanceIcon = img;
+      iconChanged = true;
+    } else {
+      return { ok: false, error: "La imagen del icono no es válida o es demasiado grande." };
+    }
+  }
+  if (data.vars && typeof data.vars === "object") {
+    const vars = {};
+    for (const [name, value] of Object.entries(data.vars)) {
+      if (/^--[a-z0-9-]+$/i.test(name) && typeof value === "string" && value.length < 300) vars[name] = value;
+    }
+    appearance.vars = vars;
+  }
+  if (data.theme === "light" || data.theme === "dark") appearance.theme = data.theme;
+  saveAppearance();
+  if (iconChanged) applyIconToAllWindows();
+  broadcastAppearance();
+  return { ok: true };
+});
 
 ipcMain.handle("providers:catalog", () => ({ ok: true, providers: providers.catalog() }));
 
@@ -1965,6 +2067,7 @@ if (!single) {
   app.whenReady()
     .then(() => {
       allowPermissions();
+      loadAppearance();
       createWidget();
       pruneVoiceTemp();
       scheduleAllReminders();
