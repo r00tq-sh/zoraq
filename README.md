@@ -44,9 +44,9 @@ Guía detallada de instalación y uso: [docs/GUIA.md](docs/GUIA.md).
 ## Primeros pasos
 
 1. Abre Zoraq. Verás el dock en la parte superior central.
-2. Pulsa **Ajustes → Proveedores de IA**.
-3. Elige un proveedor y rellena su clave, modelo, temperatura, tono e idioma. Pulsa **Probar** y **Guardar proveedor**.
-4. Vuelve al **Chat** y escribe tu pregunta. También puedes usar **Live** para hablar, el micrófono para dictar o una palmada si está activado.
+2. Pulsa **Ajustes** en el dock o en la pestaña **Ajustes** y elige el **Proveedor de IA**.
+3. Rellena su clave, modelo, URL base si hace falta, temperatura, tono e idioma. Pulsa **Probar conexión** y **Guardar**.
+4. Vuelve al **Chat** y escribe tu pregunta. También puedes usar **Live** para hablar, el micrófono para dictar o una palmada si está activada.
 
 No hacen falta conocimientos técnicos para usar Gemini, ChatGPT o Claude: solo una clave de API del proveedor elegido.
 
@@ -85,20 +85,18 @@ Con Ollama el chat funciona en local y no necesita clave. El modo Live y el dict
 - Modo Live con voz, dictado por micrófono y lectura de respuestas.
 - Palmadas configurables para abrir el dictado.
 - Atajo global `Ctrl+Shift+Space` para abrir el chat y atajo para enviar el texto seleccionado.
-- Ajustes completos: proveedores de IA, modelo, voz, idioma, tono, temperatura, atajos, inicio con Windows, notificaciones y datos.
-- Apariencia personalizable: temas suaves (Cielo, Menta, Lavanda, Melocotón, Coral y Carmesí), modo claro/oscuro, colores propios para el acento, el fondo del chat y las burbujas, e icono de la aplicación propio (PNG, JPG o WebP).
-- Ajustes sencillos: las opciones básicas quedan a la vista y las avanzadas se pliegan con un clic. Los botones responden al pasar el ratón por encima.
-- Actualizador integrado: versión actual, versión nueva, changelog y descarga/aplicación.
+- Interfaz minimalista: un dock flotante y un panel con tres pestañas (Chat, Live y Ajustes). Los botones tienen animaciones y brillo al pasar el ratón.
+- Ajustes sencillos en una sola columna: apariencia, proveedor de IA, idioma, tono, temperatura, voz automática, historial, palmadas y dock.
+- Apariencia personalizable: colores de acento (Cielo, Carmesí, Esmeralda, Violeta, Ámbar y Rosa o uno propio), modo claro/oscuro, colores propios del fondo del chat y de las burbujas, e icono de la aplicación propio (PNG, JPG o WebP).
 - Multiplataforma: Windows (portable), Linux (AppImage, `.deb`, `.tar.gz`) y configuración lista para macOS.
 
 ## Actualizaciones
 
-En **Ajustes → Actualizaciones** puedes ver la versión actual y buscar una nueva. Zoraq admite:
+Las versiones nuevas se publican en la página de **Releases**:
 
-- **GitHub Releases**: `https://api.github.com/repos/r00tq-sh/zoraq/releases/latest`.
-- **Manifiesto JSON propio** con `version`, `notes` y `assets`.
+> https://github.com/r00tq-sh/zoraq/releases
 
-Al pulsar **Descargar y aplicar**, Zoraq baja el archivo de tu sistema a la carpeta de datos y lo abre para instalar. Si publicas desde este repositorio con el flujo de GitHub Actions, el actualizador detectará cada nueva release automáticamente.
+Descarga el archivo de tu sistema y sustituye el anterior. Tus claves y ajustes se conservan porque se guardan en la carpeta de datos de Zoraq.
 
 ## Desarrollo
 
@@ -118,7 +116,6 @@ npm run dist:win        # Windows portable
 npm run dist:linux      # Linux AppImage + deb + tar.gz
 npm run dist:mac        # macOS dmg + zip (Intel y Apple Silicon, requiere macOS)
 npm run pack            # descomprimido de la plataforma actual (pruebas)
-npm run web             # servidor local en navegador (requiere Bun)
 ```
 
 Antes de publicar tu propia copia, cambia `r00tq-sh` por tu usuario real de GitHub en `package.json`, `electron-builder.yml`, `src/main/updater.cjs`, `README.md` y `docs/GUIA.md`. En Git Bash o Linux:
@@ -176,14 +173,11 @@ zoraq/
 │  │     ├─ anthropic.cjs       Claude (Anthropic)
 │  │     └─ common.cjs
 │  ├─ renderer/
-│  │  ├─ index.html             Interfaz (dock, chat, Live, Ajustes)
-│  │  ├─ app.js
-│  │  ├─ widget.html / widget.js / widget.css
+│  │  ├─ index.html             Panel minimalista (chat, Live, Ajustes) con sus estilos
+│  │  ├─ app.js                 Lógica de chat, voz, proveedores y apariencia
+│  │  ├─ widget.html / widget.js / widget.css   Dock flotante
 │  │  ├─ capture.html / capture.js
-│  │  ├─ zoraq-ui.css / zoraq-app.css / theme.css / styles.css
 │  │  ├─ fonts/ y logos
-│  └─ server/
-│     └─ server.ts              Servidor local opcional (modo navegador)
 ├─ .gitignore
 ├─ CHANGELOG.md
 ├─ CONTRIBUTING.md

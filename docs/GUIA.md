@@ -50,7 +50,7 @@ Al abrir Zoraq aparece el **dock superior centrado**. Desde ahí puedes abrir:
 
 - **Chat**: conversación con la IA.
 - **Live**: conversación por voz en tiempo real.
-- **Ajustes**: proveedores, modelo, voz, atajos, actualizaciones, apariencia y datos.
+- **Ajustes**: apariencia, proveedor de IA, modelo, voz, idioma y comportamiento.
 
 Si no hay ninguna IA configurada, Zoraq te pide una clave de API. Puedes usar:
 
@@ -60,14 +60,14 @@ Si no hay ninguna IA configurada, Zoraq te pide una clave de API. Puedes usar:
 
 ## 3. Configurar la IA
 
-1. Abre **Ajustes → Proveedores de IA**.
+1. Abre **Ajustes** y busca la sección **Proveedor de IA**.
 2. Elige el proveedor activo en la lista.
 3. Rellena sus datos:
    - **API Key**: tu clave del proveedor. En Ollama es opcional.
    - **URL base**: normalmente ya viene rellena; cámbiala si usas un proxy o servidor propio.
-   - **Modelo**: puedes pulsar **Probar** y **Guardar proveedor** para cargar la lista de modelos disponibles.
+   - **Modelo**: escribe el nombre del modelo o deja el que viene por defecto.
    - **Temperatura**, **Tono** e **Idioma**: personalizan las respuestas.
-4. Pulsa **Guardar proveedor**.
+4. Pulsa **Probar conexión** para comprobar la clave y **Guardar** para aplicar los cambios.
 
 Las claves se guardan cifradas en tu equipo, en la carpeta de datos de Zoraq. No se suben al repositorio de GitHub.
 
@@ -92,17 +92,17 @@ ollama list
 ```
 
 3. Deja Ollama abierto o ejecuta `ollama serve`.
-4. En **Ajustes → Proveedores de IA**, elige **Ollama (modelos locales)**.
-5. Deja la URL `http://127.0.0.1:11434` y pulsa **Probar** o **Guardar proveedor**.
-6. Elige el modelo en el selector de modelo del chat.
+4. En **Ajustes → Proveedor de IA**, elige **Ollama (Local)**.
+5. Deja la URL `http://127.0.0.1:11434` y pulsa **Guardar**.
+6. Escribe el nombre del modelo instalado en el campo **Modelo** (por ejemplo `llama3.2`).
 
 ## 4. Usar el chat
 
-- Escribe en el cuadro de texto y pulsa **Enviar** o `Enter`.
-- Puedes adjuntar archivos o imágenes si el proveedor lo admite.
-- Los botones de cada respuesta permiten copiar, guardar como `.md` o escuchar la respuesta.
+- Escribe en el cuadro de texto y pulsa el botón de enviar o `Enter`.
+- Puedes adjuntar archivos o imágenes con el clip o arrastrándolos a la ventana.
+- Si activas **Leer respuestas en voz alta** en Ajustes, Zoraq lee cada respuesta.
 - El historial se guarda en local si está activado en Ajustes.
-- El botón **Nuevo chat** crea una conversación nueva.
+- El botón **+** de la cabecera crea una conversación nueva.
 
 ## 5. Voz, Live y palmadas
 
@@ -116,17 +116,13 @@ ollama list
 
 ## 6. Actualizaciones
 
-Abre **Ajustes → Actualizaciones**:
+Las versiones nuevas se publican en la página de **Releases** del repositorio:
 
-- Muestra la **versión actual**.
-- Puedes dejar vacía la URL para usar el repositorio configurado o escribir otra.
-- Pulsa **Buscar actualizaciones**: verás la versión nueva y el changelog.
-- Pulsa **Descargar y aplicar** para bajar el archivo de tu sistema y abrirlo.
+```
+https://github.com/r00tq-sh/zoraq/releases
+```
 
-Fuentes admitidas:
-
-- **GitHub Releases**: `https://api.github.com/repos/r00tq-sh/zoraq/releases/latest`.
-- **Manifiesto JSON propio**: un archivo con `version`, `notes` y `assets`.
+Descarga el archivo de tu sistema y sustituye el anterior. Tus claves y ajustes se conservan en la carpeta de datos de Zoraq.
 
 ## 7. Privacidad y datos
 
@@ -141,7 +137,6 @@ Fuentes admitidas:
 ## 8. Problemas frecuentes
 
 - **No aparecen modelos de Ollama**: comprueba que Ollama está abierto y que tienes modelos con `ollama list`.
-- **Error de clave**: revisa que la clave corresponde al proveedor elegido y que la URL base es correcta.
+- **Error de clave**: revisa que la clave corresponde al proveedor elegido y que la URL base es correcta. Usa **Probar conexión**.
 - **No se oye la voz**: en Windows se usa la voz neuronal de Gemini si hay clave o la voz del sistema; revisa el volumen y la voz instalada.
 - **Linux no abre la AppImage**: ejecuta `chmod +x Zoraq-*.AppImage` y, si usas Wayland, prueba `./Zoraq-*.AppImage --ozone-platform=x11`.
-- **Actualización no disponible**: indica la URL correcta del repositorio o del manifiesto en Ajustes.
