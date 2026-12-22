@@ -167,14 +167,23 @@ const SETTINGS_KEY = "asistente.settings.v1";
 /* ---------------- Apariencia: temas, colores e icono ---------------- */
 
 const THEME_CUSTOM = "personalizado";
+const THEME_DEFAULT = "cielo";
+// Temas suaves y claros de ver. Los tres últimos también valen como colores propios.
 const THEME_PRESETS = {
+  cielo: { label: "Cielo", accent: "#38bdf8", chatBg: "#0b1622", assistant: "#15263a", user: "#0ea5e9" },
+  menta: { label: "Menta", accent: "#34d399", chatBg: "#0b1a16", assistant: "#14302a", user: "#10b981" },
+  lavanda: { label: "Lavanda", accent: "#a78bfa", chatBg: "#141226", assistant: "#211d3b", user: "#8b5cf6" },
+  melocoton: { label: "Melocotón", accent: "#fb923c", chatBg: "#1b140d", assistant: "#2c2017", user: "#f97316" },
+  coral: { label: "Coral", accent: "#fb7185", chatBg: "#1c1014", assistant: "#2e1a20", user: "#f43f5e" },
   carmesi: { label: "Carmesí", accent: "#ef4444", chatBg: "#0c0c10", assistant: "#16161c", user: "#ef4444" },
+  // Temas de versiones anteriores: se conservan para quien ya los tenía guardados.
   oceano: { label: "Océano", accent: "#3b82f6", chatBg: "#0a1424", assistant: "#13233d", user: "#2563eb" },
   esmeralda: { label: "Esmeralda", accent: "#10b981", chatBg: "#071a13", assistant: "#0f2a20", user: "#059669" },
   violeta: { label: "Violeta", accent: "#a855f7", chatBg: "#130d24", assistant: "#1f1738", user: "#8b5cf6" },
   ambar: { label: "Ámbar", accent: "#f59e0b", chatBg: "#1b1409", assistant: "#2a2011", user: "#d97706" },
   rosa: { label: "Rosa", accent: "#ec4899", chatBg: "#1d0c19", assistant: "#2b1527", user: "#db2777" },
 };
+const THEME_VISIBLE = ["cielo", "menta", "lavanda", "melocoton", "coral", "carmesi"];
 const THEME_COLOR_BINDINGS = [
   { key: "themeAccent", input: "themeAccentColor", hex: "themeAccentHex" },
   { key: "themeChatBg", input: "themeChatBgColor", hex: "themeChatBgHex" },
@@ -187,7 +196,7 @@ function isValidHexColor(value) {
 }
 
 function themePresetValues(id) {
-  const preset = THEME_PRESETS[id] || THEME_PRESETS.carmesi;
+  const preset = THEME_PRESETS[id] || THEME_PRESETS[THEME_DEFAULT];
   return {
     themeAccent: preset.accent,
     themeChatBg: preset.chatBg,
@@ -212,11 +221,11 @@ const defaultSettings = {
   provider: "gemini",
   updateUrl: "",
   theme: "dark",
-  themePreset: "carmesi",
-  themeAccent: "#ef4444",
-  themeChatBg: "#0c0c10",
-  themeAssistantBubble: "#16161c",
-  themeUserBubble: "#ef4444",
+  themePreset: THEME_DEFAULT,
+  themeAccent: "#38bdf8",
+  themeChatBg: "#0b1622",
+  themeAssistantBubble: "#15263a",
+  themeUserBubble: "#0ea5e9",
   appIcon: "",
   shortcut: "CommandOrControl+Shift+Space",
   quickPrompts: [
@@ -256,11 +265,11 @@ function loadSettings() {
     if (!["baja", "media", "alta"].includes(loaded.clapSensitivity)) loaded.clapSensitivity = "media";
     if (!loaded.usage || typeof loaded.usage !== "object") loaded.usage = { date: "", count: 0 };
     if (loaded.theme !== "light") loaded.theme = "dark";
-    if (loaded.themePreset !== THEME_CUSTOM && !THEME_PRESETS[loaded.themePreset]) loaded.themePreset = "carmesi";
+    if (loaded.themePreset !== THEME_CUSTOM && !THEME_PRESETS[loaded.themePreset]) loaded.themePreset = THEME_DEFAULT;
     if (loaded.themePreset !== THEME_CUSTOM) {
       Object.assign(loaded, themePresetValues(loaded.themePreset));
     } else {
-      const fallback = themePresetValues("carmesi");
+      const fallback = themePresetValues(THEME_DEFAULT);
       for (const key of Object.keys(fallback)) {
         if (!isValidHexColor(loaded[key])) loaded[key] = fallback[key];
       }
@@ -320,7 +329,7 @@ function readableText(hex, dark = "#151519", light = "#ffffff") {
 
 function effectiveThemeColors() {
   const custom = settings.themePreset === THEME_CUSTOM;
-  const preset = THEME_PRESETS[settings.themePreset] || THEME_PRESETS.carmesi;
+  const preset = THEME_PRESETS[settings.themePreset] || THEME_PRESETS[THEME_DEFAULT];
   const light = settings.theme === "light";
   const accent = custom ? settings.themeAccent : preset.accent;
   let chatBg;
@@ -599,7 +608,11 @@ async function makeAppIcon(file) {
 
 function initAppearanceControls() {
   if (els.themePresetGrid && !els.themePresetGrid.dataset.ready) {
-    const buttons = Object.entries(THEME_PRESETS).map(([id, preset]) => {
+    // Muestra los temas nuevos; si hay uno antiguo guardado, también aparece.
+    const ids = [...THEME_VISIBLE];
+    if (THEME_PRESETS[settings.themePreset] && !ids.includes(settings.themePreset)) ids.push(settings.themePreset);
+    const buttons = ids.map((id) => {
+      const preset = THEME_PRESETS[id];
       return (
         `<button type="button" class="zq-theme-preset" data-theme-preset="${id}" aria-pressed="false">` +
         `<span class="zq-theme-swatch" style="background: linear-gradient(135deg, ${preset.accent}, ${preset.chatBg})"></span>` +
@@ -639,7 +652,7 @@ function initAppearanceControls() {
   }
 
   if (els.themeResetBtn) {
-    els.themeResetBtn.addEventListener("click", () => selectThemePreset("carmesi"));
+    els.themeResetBtn.addEventListener("click", () => selectThemePreset(THEME_DEFAULT));
   }
 
   if (els.appIconChooseBtn && els.appIconInput) {

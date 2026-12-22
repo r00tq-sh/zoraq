@@ -4,19 +4,19 @@
 /* ===================================================================== */
 
 :root {
-  --bg: #070709;
-  --bg-rgb: 7, 7, 9;
-  --bg-soft: #0e0e12;
-  --bg-soft-rgb: 14, 14, 18;
-  --panel: #121217;
-  --panel-rgb: 18, 18, 23;
-  --panel-2: #16161c;
-  --panel-2-rgb: 22, 22, 28;
-  --bg-void: #070709;
-  --bg-panel: #0e0e12;
-  --bg-elevated: #16161c;
-  --bg-hover: #202028;
-  --bg-card: #121217;
+  --bg: #0a0f14;
+  --bg-rgb: 10, 15, 20;
+  --bg-soft: #10171e;
+  --bg-soft-rgb: 16, 23, 30;
+  --panel: #141b22;
+  --panel-rgb: 20, 27, 34;
+  --panel-2: #182029;
+  --panel-2-rgb: 24, 32, 41;
+  --bg-void: #0a0f14;
+  --bg-panel: #10171e;
+  --bg-elevated: #1f2833;
+  --bg-hover: #293540;
+  --bg-card: #141920;
   --border: rgba(255, 255, 255, 0.08);
   --border-subtle: rgba(255, 255, 255, 0.08);
   --border-strong: rgba(255, 255, 255, 0.15);
@@ -25,36 +25,36 @@
   --text-soft: #a1a1aa;
   --text-secondary: #a1a1aa;
   --text-muted: #71717a;
-  --accent: #ef4444;
-  --accent-2: #f87171;
-  --accent-deep: #b91c1c;
-  --accent-deeper: #991b1b;
-  --accent-light: #fca5a5;
-  --accent-pale: #fecaca;
-  --accent-rgb: 239, 68, 68;
-  --red-main: #ef4444;
-  --red-deep: #b91c1c;
-  --red-glow: rgba(239, 68, 68, 0.35);
-  --red-soft: rgba(239, 68, 68, 0.14);
-  --danger: #ef4444;
-  --user-bubble: #ef4444;
-  --user-bubble-gradient: linear-gradient(135deg, #ef4444, #b91c1c);
+  --accent: #38bdf8;
+  --accent-2: #70cffa;
+  --accent-deep: #2888b3;
+  --accent-deeper: #206e90;
+  --accent-light: #abe3fc;
+  --accent-pale: #dbf3fe;
+  --accent-rgb: 56, 189, 248;
+  --red-main: #38bdf8;
+  --red-deep: #2888b3;
+  --red-glow: rgba(56, 189, 248, 0.35);
+  --red-soft: rgba(56, 189, 248, 0.14);
+  --danger: #38bdf8;
+  --user-bubble: #0ea5e9;
+  --user-bubble-gradient: linear-gradient(135deg, #0ea5e9, #0a7aac);
   --user-text: #ffffff;
-  --assistant-bubble: #16161c;
-  --assistant-text: #f4f4f6;
-  --chat-bg: #0c0c10;
-  --chat-header: #16161a;
-  --chat-footer: #111115;
-  --chat-text: #f4f4f6;
-  --chat-muted: #a1a1aa;
-  --chat-border: rgba(244, 244, 246, 0.1);
-  --chat-border-strong: rgba(244, 244, 246, 0.2);
-  --chat-elevated: #1c1c20;
-  --chat-card: #16161a;
-  --chat-hover: #24242a;
-  --chat-code-bg: rgba(244, 244, 246, 0.12);
-  --chat-pre-bg: #08080b;
-  --shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.92), 0 0 40px -10px rgba(239, 68, 68, 0.18);
+  --assistant-bubble: #15263a;
+  --assistant-text: #ffffff;
+  --chat-bg: #0b1622;
+  --chat-header: #18232e;
+  --chat-footer: #121d29;
+  --chat-text: #ffffff;
+  --chat-muted: #aaadb2;
+  --chat-border: rgba(255, 255, 255, 0.12);
+  --chat-border-strong: rgba(255, 255, 255, 0.22);
+  --chat-elevated: #1c2631;
+  --chat-card: #16202c;
+  --chat-hover: #28323d;
+  --chat-code-bg: rgba(255, 255, 255, 0.12);
+  --chat-pre-bg: #070e16;
+  --shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.92), 0 0 40px -10px rgba(56, 189, 248, 0.18);
 }
 
 /* ---------- Chat: fondo, texto y burbujas con los colores elegidos ---------- */
@@ -180,7 +180,7 @@
 }
 
 .zq-theme-swatch.is-custom {
-  background: conic-gradient(#ef4444, #f59e0b, #22c55e, #3b82f6, #a855f7, #ef4444);
+  background: conic-gradient(#38bdf8, #34d399, #fbbf24, #fb7185, #a78bfa, #38bdf8);
 }
 
 .zq-color-grid {
@@ -289,4 +289,98 @@
   .zq-color-grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* ---------- Ajustes: tarjetas plegables (lo avanzado queda recogido) ---------- */
+
+details.zq-fold > summary {
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  padding: 2px 4px;
+  margin: -2px -4px;
+  border-radius: 8px;
+  transition: color 0.16s ease, background-color 0.16s ease;
+}
+
+details.zq-fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+details.zq-fold > summary::after {
+  content: "＋";
+  font-size: 14px;
+  line-height: 1;
+  color: var(--text-muted);
+  margin-left: 8px;
+  transition: color 0.16s ease;
+}
+
+details.zq-fold[open] > summary::after {
+  content: "－";
+  color: var(--accent);
+}
+
+details.zq-fold > summary:hover {
+  color: var(--accent);
+  background: rgba(var(--accent-rgb), 0.08);
+}
+
+details.zq-fold > summary:hover::after {
+  color: var(--accent);
+}
+
+/* ---------- Efectos al pasar el ratón por los botones ---------- */
+
+button,
+.zq-theme-preset,
+.chat-item {
+  transition:
+    transform 0.16s ease,
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease,
+    box-shadow 0.18s ease,
+    filter 0.16s ease;
+}
+
+button:not(:disabled):hover {
+  transform: translateY(-1px);
+}
+
+button:not(:disabled):active {
+  transform: translateY(0) scale(0.96);
+  transition-duration: 0.06s;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.zoraq-dock button:not(:disabled):hover,
+.zoraq-panel button:not(:disabled):hover,
+.modal-card button:not(:disabled):hover {
+  box-shadow:
+    0 0 0 1px rgba(var(--accent-rgb), 0.45),
+    0 8px 20px -8px rgba(var(--accent-rgb), 0.65);
+}
+
+.chat-item:hover {
+  transform: translateX(2px);
+}
+
+/* ---------- Chat: cabecera y bienvenida más limpias ---------- */
+
+.zoraq-chat-title[hidden] {
+  display: none !important;
+}
+
+.zoraq-welcome {
+  gap: 10px;
+  padding: 4px 0;
+}
+
+.zoraq-welcome .key-warning {
+  margin-top: 2px;
 }

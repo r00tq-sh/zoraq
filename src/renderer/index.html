@@ -63,7 +63,7 @@
               </div>
 
               <button class="zoraq-new-chat-btn" id="zoraq-new-chat" type="button">Nuevo chat</button>
-              <span class="zoraq-chat-title" id="chatTitle">Nuevo chat</span>
+              <span class="zoraq-chat-title" id="chatTitle" hidden>Nuevo chat</span>
             </div>
 
             <div class="zoraq-header-right">
@@ -124,8 +124,8 @@
 
             <!-- VISTA CONFIGURACIÓN -->
             <div class="zoraq-settings-view" id="zoraq-settings-view">
-              <div class="zoraq-card">
-                <div class="zoraq-card-title">Idioma de Zoraq</div>
+              <details class="zoraq-card zq-fold">
+                <summary class="zoraq-card-title">Idioma de Zoraq</summary>
                 <p class="zoraq-card-sub">Elige el idioma principal de respuesta o deja que detecte el del mensaje.</p>
                 <div class="zoraq-lang-grid" id="zoraq-lang-grid">
                   <button class="zoraq-lang-btn is-active" type="button" data-lang="auto">🌐 Auto</button>
@@ -155,7 +155,7 @@
                   <option value="pt-BR">Portugués</option>
                   <option value="de-DE">Alemán</option>
                 </select>
-              </div>
+              </details>
 
               <!-- Apariencia: temas, colores del chat e icono de la aplicación -->
               <div class="zoraq-card" id="appearanceCard">
@@ -374,8 +374,8 @@
 
               <!-- Añadidos: ajustes que ya tenía Zoraq -->
 
-              <div class="zoraq-card">
-                <div class="zoraq-card-title">Voz</div>
+              <details class="zoraq-card zq-fold">
+                <summary class="zoraq-card-title">Voz</summary>
                 <label class="zoraq-field-row">
                   <span class="zoraq-label">Tipo de voz</span>
                   <div class="zoraq-input-group">
@@ -398,10 +398,10 @@
                 <p class="zoraq-card-sub" style="margin-top: 0">
                   La voz neuronal de Gemini suena más humana. Si no hay conexión o cuota, se usa la voz de Windows.
                 </p>
-              </div>
+              </details>
 
-              <div class="zoraq-card">
-                <div class="zoraq-card-title">Atajo global</div>
+              <details class="zoraq-card zq-fold">
+                <summary class="zoraq-card-title">Atajo global</summary>
                 <label class="zoraq-field-row">
                   <span class="zoraq-label">Mostrar u ocultar el chat desde cualquier ventana</span>
                   <input class="zoraq-input" id="shortcutInput" placeholder="CommandOrControl+Shift+Space" spellcheck="false" />
@@ -416,10 +416,10 @@
                 <p class="zoraq-card-sub" id="textShortcutHint" style="margin-top: 0">
                   Copia lo que tengas seleccionado en cualquier ventana y lo pega en el chat.
                 </p>
-              </div>
+              </details>
 
-              <div class="zoraq-card">
-                <div class="zoraq-card-title">Inicio y dock</div>
+              <details class="zoraq-card zq-fold">
+                <summary class="zoraq-card-title">Inicio y dock</summary>
                 <div class="zoraq-toggle-row">
                   <div>
                     <div style="font-size: 12.5px; font-weight: 600">Iniciar con Windows</div>
@@ -439,18 +439,18 @@
                   </div>
                   <input class="zoraq-switch" id="autoHideDockInput" type="checkbox" />
                 </div>
-              </div>
+              </details>
 
-              <div class="zoraq-card">
-                <div class="zoraq-card-title">
+              <details class="zoraq-card zq-fold">
+                <summary class="zoraq-card-title">
                   <span>Peticiones a la API hoy</span>
                   <span class="zoraq-api-badge" id="usageBadge">0 peticiones</span>
-                </div>
+                </summary>
                 <p class="zoraq-card-sub" style="margin-top: 0">Cuenta local, solo en este equipo. Se reinicia cada día.</p>
-              </div>
+              </details>
 
-              <div class="zoraq-card">
-                <div class="zoraq-card-title">Comportamiento</div>
+              <details class="zoraq-card zq-fold">
+                <summary class="zoraq-card-title">Comportamiento</summary>
                 <label class="zoraq-field-row">
                   <span class="zoraq-label">Personalidad</span>
                   <select class="zoraq-select-full" id="promptPreset">
@@ -499,27 +499,27 @@
                   <button type="button" class="zoraq-mini-action" id="refreshModelsBtn">Actualizar modelos</button>
                   <button type="button" class="zoraq-mini-action" id="quitAppBtn">Cerrar la app</button>
                 </div>
-              </div>
+              </details>
 
-              <div class="zoraq-card">
-                <div class="zoraq-card-title">Tarjetas rápidas</div>
+              <details class="zoraq-card zq-fold">
+                <summary class="zoraq-card-title">Tarjetas rápidas</summary>
                 <div class="zq-rows" id="promptList"></div>
                 <button type="button" class="zoraq-mini-action" id="promptAdd" style="align-self: flex-start">Añadir tarjeta</button>
-              </div>
+              </details>
 
-              <div class="zoraq-card">
-                <div class="zoraq-card-title">Comandos preaprobados</div>
+              <details class="zoraq-card zq-fold">
+                <summary class="zoraq-card-title">Comandos preaprobados</summary>
                 <p class="zoraq-card-sub" style="margin-top: 0">Cada comando se ejecuta solo si confirmas con un aviso.</p>
                 <div class="zq-rows" id="commandList"></div>
                 <button type="button" class="zoraq-mini-action" id="commandAdd" style="align-self: flex-start">Añadir comando</button>
-              </div>
+              </details>
 
               <!-- Añadido: actualizaciones -->
-              <div class="zoraq-card" id="updateCard">
-                <div class="zoraq-card-title">
+              <details class="zoraq-card zq-fold" id="updateCard">
+                <summary class="zoraq-card-title">
                   <span>Actualizaciones</span>
                   <span class="zoraq-api-badge" id="updateCurrent">Versión actual: —</span>
-                </div>
+                </summary>
                 <div class="zoraq-field-row">
                   <label class="zoraq-label" for="updateUrlInput">URL del manifiesto o releases (opcional)</label>
                   <input
@@ -543,10 +543,10 @@
                   hidden
                   style="white-space: pre-wrap; font-size: 11.5px; color: var(--text-secondary); max-height: 160px; overflow: auto; margin: 0"
                 ></pre>
-              </div>
+              </details>
 
-              <div class="zoraq-card">
-                <div class="zoraq-card-title">Datos y registros</div>
+              <details class="zoraq-card zq-fold">
+                <summary class="zoraq-card-title">Datos y registros</summary>
                 <div class="zq-danger" style="display: flex; flex-wrap: wrap; gap: 8px">
                   <button type="button" class="zoraq-mini-action" id="exportBtn">Exportar historial</button>
                   <button type="button" class="zoraq-mini-action" id="importBtn">Importar historial</button>
@@ -556,7 +556,7 @@
                 <div class="zq-danger" style="display: flex; flex-wrap: wrap; gap: 8px">
                   <button type="button" class="ghost-btn danger" id="clearAllBtn">Borrar conversaciones</button>
                 </div>
-              </div>
+              </details>
 
               <div class="zoraq-settings-footer">
                 <span class="zoraq-api-badge" id="zoraq-settings-status">Configuración guardada localmente</span>
@@ -578,7 +578,7 @@
                 </svg>
               </div>
               <h2>Hola, soy Zoraq</h2>
-              <p>¿En qué puedo ayudarte hoy? Habla, escribe o arrastra una imagen o un PDF.</p>
+              <p>Escribe, habla o arrastra un archivo. Te ayudo al momento.</p>
 
               <div class="zoraq-chips" id="zoraq-chips">
                 <button class="zoraq-chip" type="button" data-prompt="Hazme un resumen claro de esto: ">✨ Resumen</button>

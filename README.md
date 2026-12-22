@@ -4,7 +4,7 @@
 
 **Asistente de IA de escritorio con voz, chat, modo Live y modelos locales.**
 
-Negro profundo · Gris oscuro · Rojo carmesí
+Oscuro suave · Azul cielo · Temas a tu gusto
 
 </div>
 
@@ -80,13 +80,14 @@ Con Ollama el chat funciona en local y no necesita clave. El modo Live y el dict
 
 ## Funciones
 
-- Dock superior fijo y centrado, con estética en negro profundo, gris oscuro y rojo carmesí.
+- Dock superior fijo y centrado, con estética oscura y acentos suaves.
 - Chat con respuestas en streaming, historial local, adjuntar archivos e imágenes, respuestas rápidas y comandos.
 - Modo Live con voz, dictado por micrófono y lectura de respuestas.
 - Palmadas configurables para abrir el dictado.
 - Atajo global `Ctrl+Shift+Space` para abrir el chat y atajo para enviar el texto seleccionado.
 - Ajustes completos: proveedores de IA, modelo, voz, idioma, tono, temperatura, atajos, inicio con Windows, notificaciones y datos.
-- Apariencia personalizable: temas de color (Carmesí, Océano, Esmeralda, Violeta, Ámbar, Rosa), modo claro/oscuro, colores del fondo del chat y de las burbujas, e icono de la aplicación propio (PNG, JPG o WebP).
+- Apariencia personalizable: temas suaves (Cielo, Menta, Lavanda, Melocotón, Coral y Carmesí), modo claro/oscuro, colores propios para el acento, el fondo del chat y las burbujas, e icono de la aplicación propio (PNG, JPG o WebP).
+- Ajustes sencillos: las opciones básicas quedan a la vista y las avanzadas se pliegan con un clic. Los botones responden al pasar el ratón por encima.
 - Actualizador integrado: versión actual, versión nueva, changelog y descarga/aplicación.
 - Multiplataforma: Windows (portable), Linux (AppImage, `.deb`, `.tar.gz`) y configuración lista para macOS.
 
