@@ -95,13 +95,22 @@ let firstClap = null;
 let lastTriggerAt = -TRIGGER_COOLDOWN;
 let clapsReady = false;
 let speakingNow = false;
+let clapsEnabledCache = true;
+let clapProfileCache = CLAP_PROFILES.media;
+
+/** Guarda los ajustes de palmadas en memoria: el audio no lee localStorage en cada bloque. */
+function refreshClapPrefs() {
+  try {
+    clapsEnabledCache = (localStorage.getItem(CLAP_KEY) ?? "on") !== "off";
+    clapProfileCache = CLAP_PROFILES[localStorage.getItem(CLAP_SENSE_KEY) || "media"] ?? CLAP_PROFILES.media;
+  } catch {
+    clapsEnabledCache = true;
+    clapProfileCache = CLAP_PROFILES.media;
+  }
+}
 
 function clapsEnabled() {
-  try {
-    return (localStorage.getItem(CLAP_KEY) ?? "on") !== "off";
-  } catch {
-    return true;
-  }
+  return clapsEnabledCache;
 }
 
 function setStatus(text) {
@@ -110,26 +119,19 @@ function setStatus(text) {
 }
 
 function clapProfile() {
-  try {
-    const value = localStorage.getItem(CLAP_SENSE_KEY) || "media";
-    return CLAP_PROFILES[value] ?? CLAP_PROFILES.media;
-  } catch {
-    return CLAP_PROFILES.media;
-  }
+  return clapProfileCache;
 }
 
-async function pollSpeaking() {
-  if (!clapsEnabled()) {
-    speakingNow = false;
-    return;
-  }
-  try {
-    const result = await bridge?.isSpeaking?.();
+// El estado de la voz llega por evento: el dock no pregunta cada medio segundo.
+bridge?.onTtsState?.((speaking) => {
+  speakingNow = Boolean(speaking);
+});
+bridge
+  ?.isSpeaking?.()
+  .then((result) => {
     speakingNow = Boolean(result?.speaking);
-  } catch {
-    speakingNow = false;
-  }
-}
+  })
+  .catch(() => {});
 
 let statusToken = 0;
 function setTemporaryStatus(text, ms) {
@@ -336,7 +338,7 @@ async function startClapWatch() {
           let logSum = 0;
           let linSum = 0;
           for (let i = flatFrom; i <= flatTo; i++) {
-            const power = Math.max(1e-12, Math.pow(10, spectrum[i] / 10));
+            const power = Math.max(1e-12, Math.exp(spectrum[i] * 0.23025850929940458));
             logSum += Math.log(power);
             linSum += power;
           }
@@ -396,7 +398,8 @@ function triggerVoice() {
 
 // El ajuste del chat llega a esta ventana por el almacenamiento compartido.
 window.addEventListener("storage", (event) => {
-  if (event.key !== CLAP_KEY) return;
+  if (event.key !== CLAP_KEY && event.key !== CLAP_SENSE_KEY) return;
+  refreshClapPrefs();
   if (clapsEnabled()) startClapWatch();
   else stopClapWatch();
 });
@@ -460,10 +463,11 @@ document.addEventListener("drop", async (event) => {
   setTemporaryStatus(payload.length === 1 ? "1 archivo al chat" : `${payload.length} archivos al chat`, 4000);
 });
 
-setInterval(pollSpeaking, 600);
+refreshClapPrefs();
 setInterval(() => {
+  refreshClapPrefs();
   if (clapsEnabled() && !clapsReady) startClapWatch();
   else if (!clapsEnabled() && clapsReady) stopClapWatch();
-}, 3000);
+}, 8000);
 
 setTimeout(startClapWatch, 1200);

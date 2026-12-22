@@ -246,8 +246,7 @@ img.welcome-mark {
   gap: 10px;
   padding: 12px 18px;
   border-bottom: 1px solid var(--border);
-  background: color-mix(in srgb, var(--bg) 85%, transparent);
-  backdrop-filter: blur(8px);
+  background: color-mix(in srgb, var(--bg) 95%, transparent);
 }
 
 .chat-title {
@@ -1098,9 +1097,8 @@ html[data-theme="dark"] body {
 /* --- Barra lateral --- */
 
 .sidebar {
-  background: rgba(var(--bg-soft-rgb), 0.78);
+  background: rgba(var(--bg-soft-rgb), 0.97);
   border-right: 1px solid var(--border);
-  backdrop-filter: blur(18px);
 }
 
 .brand-name {
@@ -1151,9 +1149,8 @@ html[data-theme="dark"] body {
 /* --- Cabecera --- */
 
 .topbar {
-  background: rgba(var(--bg-soft-rgb), 0.72);
+  background: rgba(var(--bg-soft-rgb), 0.97);
   border-bottom: 1px solid var(--border);
-  backdrop-filter: blur(18px);
 }
 
 .z-brand {
@@ -2243,10 +2240,15 @@ body.desktop .hint {
 
 /* El logo va sin marco ni caja: solo la Z */
 .z-mark img,
-.avatar img,
 .welcome-mark,
 .brand-mark {
   filter: drop-shadow(0 0 8px rgba(var(--accent-rgb), 0.35));
+}
+
+/* Un chat largo no dibuja los mensajes fuera de pantalla hasta que hacen falta. */
+.msg {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 96px;
 }
 
 /* ---------- Acciones rápidas, notas y datos ---------- */

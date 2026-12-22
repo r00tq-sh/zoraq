@@ -59,9 +59,7 @@ html, body {
   justify-content: space-between;
   gap: 12px;
   padding: 8px 10px 8px 14px;
-  background: rgba(var(--bg-soft-rgb), 0.94);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background: rgba(var(--bg-soft-rgb), 0.97);
   border: 1px solid var(--border-subtle);
   border-top-color: rgba(var(--accent-rgb), 0.4);
   border-radius: var(--radius-dock);
@@ -214,9 +212,7 @@ html, body {
   display: none;
   flex-direction: column;
   max-height: calc(100vh - 104px);
-  background: rgba(var(--bg-soft-rgb), 0.97);
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
+  background: rgba(var(--bg-soft-rgb), 0.98);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-panel);
   box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.92);

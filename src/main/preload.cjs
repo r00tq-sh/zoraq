@@ -81,6 +81,9 @@ contextBridge.exposeInMainWorld("asistenteDesktop", {
     ipcRenderer.on("tts:done", () => callback?.());
   },
   isSpeaking: () => ipcRenderer.invoke("tts:speaking"),
+  onTtsState: (callback) => {
+    ipcRenderer.on("tts:state", (_event, speaking) => callback?.(Boolean(speaking)));
+  },
 
   // Portapapeles
   readClipboard: () => ipcRenderer.invoke("clipboard:read"),

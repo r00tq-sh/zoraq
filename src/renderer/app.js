@@ -2130,14 +2130,24 @@ async function requestReply() {
   let full = "";
   let finishReason = "";
   let failure = "";
-  let pendingPaint = false;
+  let paintTimer = null;
+  let lastPaint = 0;
+  const PAINT_MS = 70;
 
   const paintStream = () => {
-    pendingPaint = false;
+    paintTimer = null;
     if (!bubble.isConnected) return;
+    lastPaint = performance.now();
     bubble.classList.add("cursor");
     bubble.innerHTML = renderMarkdown(full);
     scrollToBottom();
+  };
+
+  // Repinta como mucho cada 70 ms: las respuestas largas no saturan el hilo gráfico.
+  const schedulePaint = () => {
+    if (paintTimer) return;
+    const wait = Math.max(0, PAINT_MS - (performance.now() - lastPaint));
+    paintTimer = setTimeout(paintStream, wait);
   };
 
   const payload = {
@@ -2156,11 +2166,7 @@ async function requestReply() {
     await runChat(payload, {
       onText: (text) => {
         full += text;
-        // Repinta como mucho una vez por fotograma: las respuestas largas siguen fluidas.
-        if (!pendingPaint) {
-          pendingPaint = true;
-          requestAnimationFrame(paintStream);
-        }
+        schedulePaint();
       },
       onFinish: (reason) => {
         if (reason) finishReason = reason;
@@ -2169,6 +2175,8 @@ async function requestReply() {
   } catch (error) {
     if (error?.name !== "AbortError") failure = error?.message || "No se pudo obtener respuesta.";
   } finally {
+    if (paintTimer) clearTimeout(paintTimer);
+    paintTimer = null;
     streaming = false;
     activeAbort = null;
     setSendState(false);

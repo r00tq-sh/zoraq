@@ -271,7 +271,6 @@ function openChat(action) {
       contextIsolation: true,
       nodeIntegration: false,
       spellcheck: true,
-      backgroundThrottling: false,
     },
   });
 
@@ -365,12 +364,19 @@ function showDock() {
 
 /** Con el dock replegado, acercar el cursor arriba lo muestra otra vez. */
 function watchDockHover() {
+  // Solo vigila el cursor cuando el auto-ocultar está activo: así no gasta nada de fondo.
+  if (dockHoverTimer || !dockAutoHide) return;
   dockHoverTimer = setInterval(() => {
     if (!dockAutoHide || !widget || widget.isDestroyed?.()) return;
     if (widget.isVisible()) return;
     const area = screen.getPrimaryDisplay().workArea;
     if (screen.getCursorScreenPoint().y <= area.y + 8) showDock();
   }, 250);
+}
+
+function stopDockHover() {
+  if (dockHoverTimer) clearInterval(dockHoverTimer);
+  dockHoverTimer = null;
 }
 
 /* ---------------- Permisos (micrófono) ---------------- */
@@ -635,9 +641,16 @@ function stopSpeech(silent = false) {
       /* ya terminó */
     }
   }
+  broadcastSpeechState();
 }
 
 /** Cierra un trabajo de voz: borra el archivo temporal y avisa al chat una sola vez. */
+/** Avisa a las ventanas de si Zoraq está hablando (el dock no necesita sondear). */
+function broadcastSpeechState() {
+  const speaking = Boolean(speech || speechJob);
+  for (const win of BrowserWindow.getAllWindows()) safeSend(win.webContents, "tts:state", speaking);
+}
+
 function finishSpeechJob(job) {
   if (job.finished) return;
   job.finished = true;
@@ -651,6 +664,7 @@ function finishSpeechJob(job) {
     }
   }
   if (speechJob === job) speechJob = null;
+  broadcastSpeechState();
   if (job.done || job.silent) return;
   job.done = true;
   // Avisa al chat: el modo en vivo vuelve a escuchar al terminar de hablar.
@@ -728,6 +742,7 @@ ipcMain.handle("tts:speak", async (event, options) => {
     sender,
   };
   speechJob = job;
+  broadcastSpeechState();
 
   const text = String(options.text);
   const rate = Math.max(-10, Math.min(10, Math.round(Number(options.rate) || 0)));
@@ -2018,8 +2033,10 @@ ipcMain.on("dock:autohide", (_event, enabled) => {
   dockAutoHide = Boolean(enabled);
   if (dockAutoHide) {
     scheduleDockHide();
+    watchDockHover();
   } else {
     cancelDockHide();
+    stopDockHover();
     if (widget && !widget.isVisible()) widget.showInactive();
   }
 });
@@ -2073,7 +2090,6 @@ if (!single) {
       scheduleAllReminders();
       registerShortcut("CommandOrControl+Shift+Space");
       registerTextShortcut(TEXT_SHORTCUT_DEFAULT);
-      watchDockHover();
       logLine("app", "inicio");
 
       // Si cambia la pantalla o la resolución, el widget vuelve al centro de arriba.
@@ -2086,8 +2102,7 @@ if (!single) {
     });
 
   app.on("will-quit", () => {
-    if (dockHoverTimer) clearInterval(dockHoverTimer);
-    dockHoverTimer = null;
+    stopDockHover();
     if (dockHideTimer) clearTimeout(dockHideTimer);
     dockHideTimer = null;
     for (const timer of reminderTimers.values()) clearTimeout(timer);
