@@ -88,6 +88,27 @@ function normalizeLang(value) {
   return LANG_ALIASES[String(value || "").toLowerCase()] || "auto";
 }
 
+const LANG_NAMES = {
+  es: "español (castellano)",
+  "ca-val": "valenciano (catalán)",
+  en: "English",
+  fr: "français",
+  pt: "português",
+  de: "Deutsch",
+};
+
+// Regla de idioma: si la persona elige uno fijo, la respuesta se escribe siempre
+// en ese idioma, aunque el mensaje llegue en otro (así el cambio de idioma se nota).
+function langRule(value) {
+  const lang = normalizeLang(value);
+  const name = LANG_NAMES[lang];
+  if (!name) return "";
+  return (
+    `\n\nIdioma de respuesta obligatorio: escribe siempre en ${name}, aunque el mensaje de la persona esté en otro idioma. ` +
+    "Esta regla tiene prioridad sobre el resto de instrucciones."
+  );
+}
+
 function hexToRgb(hex) {
   const clean = String(hex || "").replace("#", "");
   if (!/^[0-9a-f]{6}$/i.test(clean)) return { r: 56, g: 189, b: 248 };
@@ -2164,7 +2185,7 @@ async function sendMessage(textOverride, options = {}) {
   const payload = {
     apiKey: cfg.apiKey,
     model: cfg.model || PROVIDERS[cfg.provider]?.model || "gemini-3.5-flash-lite",
-    system: `${cfg.systemPrompt || PROMPT_PRESETS.identidad}${TONE_RULES[cfg.tone] || ""}`,
+    system: `${cfg.systemPrompt || PROMPT_PRESETS.identidad}${TONE_RULES[cfg.tone] || ""}${langRule(cfg.lang)}`,
     temperature: cfg.temperature,
     endpoint: cfg.endpoint || "",
     provider: cfg.provider || "gemini",

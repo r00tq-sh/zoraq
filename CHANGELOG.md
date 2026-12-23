@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+
+- Corregido: el **idioma de respuesta** elegido en Ajustes o en el asistente inicial ahora se aplica de verdad. Zoraq responde siempre en el idioma seleccionado, aunque el mensaje esté en otro idioma.
+
 ## 1.0.0 — primera versión pública
 
 - Interfaz minimalista: dock flotante, panel con Chat, Live y Ajustes, y botones con animaciones y brillo al pasar el ratón.
