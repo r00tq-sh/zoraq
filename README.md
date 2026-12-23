@@ -219,6 +219,14 @@ Más información: [SECURITY.md](SECURITY.md).
 
 Las ideas y errores son bienvenidos. Abre un issue con las plantillas del repositorio o envía un pull request siguiendo [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Donaciones
+
+Si te gusta Zoraq y quieres apoyar el proyecto, puedes invitarme a un café con Bitcoin. ¡Gracias!
+
+[![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-%E2%98%95-ffdd00?style=for-the-badge)](https://mempool.space/address/bc1q6tfvkz9kx662sk5dlzuhryu8snrfjah874v6pw)
+
+**Bitcoin (BTC):** `bc1q6tfvkz9kx662sk5dlzuhryu8snrfjah874v6pw`
+
 ## Licencia
 
 MIT. Consulta [LICENSE](LICENSE).
