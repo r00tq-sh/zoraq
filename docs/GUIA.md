@@ -52,7 +52,9 @@ Al abrir Zoraq aparece el **dock superior centrado**. Desde ahí puedes abrir:
 - **Live**: conversación por voz en tiempo real.
 - **Ajustes**: apariencia, proveedor de IA, modelo, voz, idioma y comportamiento.
 
-Si no hay ninguna IA configurada, Zoraq te pide una clave de API. Puedes usar:
+En la primera apertura se muestra el **Asistente inicial** en 3 pasos: aspecto e idioma, proveedor u Ollama con prueba de conexión, y opciones finales. Puedes cerrarlo con **Omitir** (o `Esc`) sin bloquear el uso local con Ollama, y reabrirlo cuando quieras desde **Ajustes → Datos y soporte → Asistente inicial**. Al guardarlo se aplican el tema, el acento, el idioma, el proveedor y el modelo al dock, y la API Key se guarda cifrada con `safeStorage`.
+
+Si no hay ninguna IA configurada, el chat muestra una tarjeta clara con botones para **Ir a Ajustes**, **Usar Ollama local** o **Escribir ejemplo**. Puedes usar:
 
 - Una clave de **Gemini**, **ChatGPT** o **Claude**.
 - **Ollama** con modelos locales, sin clave.
@@ -101,8 +103,18 @@ ollama list
 - Escribe en el cuadro de texto y pulsa el botón de enviar o `Enter`.
 - Puedes adjuntar archivos o imágenes con el clip o arrastrándolos a la ventana.
 - Si activas **Leer respuestas en voz alta** en Ajustes, Zoraq lee cada respuesta.
-- El historial se guarda en local si está activado en Ajustes.
+- El historial se guarda en local si está activado en Ajustes. Usa la lupa o `Ctrl/Cmd + F` para buscar dentro de la conversación.
 - El botón **+** de la cabecera crea una conversación nueva.
+- En **Ajustes → Personalidad de Zoraq** puedes elegir los presets **Código**, **Traducción**, **Resumen** o **Correo**, o escribir tus propias instrucciones.
+- **Atajos**: pulsa `Ctrl/Cmd + K` para ver el panel de atajos (`Enter` enviar, `Shift+Enter` nueva línea, `Ctrl/Cmd + Shift + N` nuevo chat, `Ctrl/Cmd + 1/2/3` cambiar de pestaña, `Esc` cerrar ventanas emergentes).
+
+## 4.1 Acciones del sistema, permisos y soporte
+
+- En **Ajustes → Acciones del sistema** puedes activar o desactivar: abrir aplicaciones, cambiar el volumen, hacer capturas y ejecutar comandos. Empiezan todas desactivadas.
+- Cada acción pide confirmación antes de ejecutarse. Si intentas usarla desactivada, el chat te indica cómo activarla.
+- Cuando hay alguna activa, la cabecera muestra un indicador con el número de acciones activas.
+- **Datos y soporte** permite **exportar** e **importar configuración** (siempre sin API Keys), **copiar un diagnóstico** sanitizado y **abrir el asistente**.
+- La importación ignora cualquier clave que venga en el archivo y conserva la que ya tengas guardada cifrada.
 
 ## 5. Voz, Live y palmadas
 
@@ -130,8 +142,9 @@ Descarga el archivo de tu sistema y sustituye el anterior. Tus claves y ajustes 
   - Windows: `%APPDATA%\Zoraq`
   - Linux: `~/.config/Zoraq`
   - macOS: `~/Library/Application Support/Zoraq`
-- Las claves se cifran con el almacén del sistema cuando está disponible.
-- Los registros están en `logs/zoraq.log` y las claves se ocultan antes de escribir.
+- Las claves se cifran con el almacén del sistema cuando está disponible (`safeStorage`).
+- Los registros están en `logs/zoraq.log` y las claves se ocultan antes de escribir. El diagnóstico copiado no incluye claves, URLs ni rutas del equipo.
+- La configuración exportada nunca incluye API Keys.
 - Con Ollama, las conversaciones no salen de tu equipo.
 
 ## 8. Problemas frecuentes

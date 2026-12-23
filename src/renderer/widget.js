@@ -12,11 +12,33 @@ const dockLogoSvg = document.querySelector(".zoraq-logo-box svg");
 
 /* ---------------- Apariencia (tema e icono de la app) ---------------- */
 
+// Solo colores. Una sombra o un radio guardado por una versión antigua no debe
+// poder pintar un halo alrededor de la ventana transparente.
+const APPEARANCE_VAR_KEYS = new Set([
+  "--accent",
+  "--accent-hover",
+  "--accent-soft",
+  "--accent-glow",
+  "--bg",
+  "--bg-solid",
+  "--bg-surface",
+  "--bg-hover",
+  "--border",
+  "--border-strong",
+  "--text",
+  "--text-muted",
+  "--assistant-bubble",
+  "--assistant-text",
+  "--user-bubble",
+  "--user-text",
+  "--accent-rgb",
+]);
+
 function applyWidgetAppearance(data) {
   if (!data) return;
   if (data.vars && typeof data.vars === "object") {
     for (const [name, value] of Object.entries(data.vars)) {
-      if (!name.startsWith("--") || typeof value !== "string") continue;
+      if (!APPEARANCE_VAR_KEYS.has(name) || typeof value !== "string") continue;
       document.documentElement.style.setProperty(name, value);
     }
   }

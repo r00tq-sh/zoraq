@@ -5,6 +5,10 @@
 - Interfaz minimalista: dock flotante, panel con Chat, Live y Ajustes, y botones con animaciones y brillo al pasar el ratón.
 - Apariencia personalizable en Ajustes: colores de acento (Cielo, Carmesí, Esmeralda, Violeta, Ámbar y Rosa o uno propio), modo claro/oscuro, colores propios del chat y de las burbujas, e icono de aplicación propio.
 - Ajustes en una sola columna: apariencia, proveedor de IA, idioma, tono, temperatura, voz automática, historial, palmadas y dock.
+- **Asistente inicial** integrado y automático en el primer arranque: aspecto, idioma, proveedor u Ollama, prueba de conexión y opciones finales; se puede omitir y reabrir desde Ajustes. La API Key se guarda cifrada con `safeStorage` y nunca en `localStorage`. Incluye tarjeta guiada cuando falta la clave.
+- Personalidad con presets de instrucciones (Código, Traducción, Resumen y Correo) y panel de atajos con `Ctrl/Cmd + K`; búsqueda rápida en la conversación con `Ctrl/Cmd + F`.
+- Acciones del sistema (abrir aplicaciones, volumen, capturas y comandos) desactivadas por defecto, con confirmación explícita e indicador de acciones activas.
+- Exportar e importar configuración sin API Keys, y botón para copiar un informe de diagnóstico sanitizado.
 - Soporte multi-IA: Gemini (Google), ChatGPT (OpenAI), Claude (Anthropic), Ollama (modelos locales) y APIs compatibles con OpenAI (endpoint propio).
 - Proveedor **Ollama**: usa los modelos instalados en tu equipo sin API Key, con URL local configurable (`http://127.0.0.1:11434`).
 - Claves de proveedor cifradas en local con `safeStorage` de Electron; nunca se guardan en el repositorio.

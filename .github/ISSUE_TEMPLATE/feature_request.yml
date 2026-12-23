@@ -3,6 +3,11 @@ description: Propón una función o un cambio
 title: "[Mejora] "
 labels: ["enhancement"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por tu idea. No incluyas claves de API ni datos personales.
+        Zoraq busca mantener un diseño minimalista y sin ruido visual.
   - type: textarea
     id: need
     attributes:
@@ -21,8 +26,11 @@ body:
       options:
         - Chat
         - Modo Live / voz / dictado
-        - Ajustes
+        - Ajustes y apariencia
         - Proveedores de IA
-        - Actualizaciones
+        - Asistente de primera apertura
+        - Acciones del sistema y permisos
+        - Historial, búsqueda y atajos
+        - Importar / exportar y diagnóstico
         - Instalación / empaquetado
         - Otro

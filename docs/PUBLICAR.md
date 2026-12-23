@@ -75,7 +75,7 @@ git push origin v1.0.1
 ```
 
 3. La release se publica sola con los binarios nuevos.
-4. Zoraq detectará la versión nueva desde **Ajustes → Actualizaciones**.
+4. Los usuarios verán la versión nueva en la página de **Releases** del repositorio y podrán descargarla.
 
 ## 5. Release manual (opcional)
 
@@ -91,10 +91,10 @@ gh release create v1.0.0 release/Zoraq-1.0.0-portable.exe release/*.AppImage rel
 
 ## 6. Manifest propio (opcional)
 
-Para usar un endpoint de actualizaciones distinto de GitHub Releases:
+Para publicar un manifiesto de versiones en tu propio servidor:
 
 ```bash
 node scripts/make-manifest.mjs --base-url=https://tu-servidor.com/zoraq/v1.0.0
 ```
 
-Sube `release/latest.json` y los binarios a esa URL e indica la URL del manifiesto en **Ajustes → Actualizaciones**.
+Sube `release/latest.json` y los binarios a esa URL. La interfaz actual no incluye pantalla de actualizaciones: las versiones se descargan desde Releases o desde ese manifiesto.

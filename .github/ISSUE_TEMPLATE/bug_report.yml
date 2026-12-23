@@ -6,7 +6,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        Gracias por ayudar a mejorar Zoraq. No incluyas claves de API ni datos personales.
+        Gracias por ayudar a mejorar Zoraq. No incluyas claves de API, rutas personales ni datos privados.
+        Puedes copiar un informe sanitizado en **Ajustes → Datos y soporte → Copiar diagnóstico**.
   - type: input
     id: version
     attributes:
@@ -37,6 +38,12 @@ body:
         - No aplica
     validations:
       required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Informe de diagnóstico (opcional)
+      description: Pégalo desde Ajustes → Datos y soporte → Copiar diagnóstico. Revisa que no tenga datos personales.
+      render: text
   - type: textarea
     id: what
     attributes:

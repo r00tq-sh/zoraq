@@ -26,7 +26,6 @@
       --border-strong: rgba(255, 255, 255, 0.16);
       --text: #f4f4f5;
       --text-muted: #a1a1aa;
-      --shadow: 0 22px 54px rgba(0, 0, 0, 0.58);
       --assistant-bubble: #17171c;
       --assistant-text: #f4f4f5;
       --user-bubble: #38bdf8;
@@ -38,10 +37,19 @@
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    [hidden] { display: none !important; }
 
     html, body {
       height: 100%;
+      margin: 0;
+      padding: 0;
       background: transparent;
+      border: 0;
+      outline: 0;
+      box-shadow: none;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      overflow: hidden;
       font-family: var(--font);
       color: var(--text);
       -webkit-font-smoothing: antialiased;
@@ -61,6 +69,13 @@
       gap: 10px;
       z-index: 99999;
       pointer-events: none;
+      /* Contenedor exterior: no pinta nada; solo la tarjeta de dentro es visible. */
+      background: transparent;
+      border: 0;
+      outline: 0;
+      box-shadow: none;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
     }
 
     .z-shell > * { pointer-events: auto; }
@@ -75,14 +90,11 @@
       justify-content: space-between;
       gap: 12px;
       padding: 8px 10px 8px 14px;
-      background: var(--bg);
-      border: 1px solid var(--border);
+      background: var(--bg-solid);
+      border: 0;
       border-radius: var(--radius);
-      box-shadow: var(--shadow);
-      transition: border-color 0.25s var(--ease), box-shadow 0.25s var(--ease);
+      overflow: hidden;
     }
-
-    .z-dock:hover { border-color: var(--border-strong); }
 
     .z-brand {
       display: flex;
@@ -248,10 +260,10 @@
       display: none;
       flex-direction: column;
       max-height: calc(100vh - 96px);
+      min-width: 0;
       background: var(--bg-solid);
-      border: 1px solid var(--border);
+      border: 0;
       border-radius: var(--radius);
-      box-shadow: var(--shadow);
       overflow: hidden;
     }
 
@@ -266,13 +278,16 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 10px;
       padding: 10px 14px;
       border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      min-width: 0;
     }
 
     .z-tabs {
       display: inline-flex;
+      flex-shrink: 0;
       gap: 4px;
       background: var(--bg-surface);
       padding: 3px;
@@ -301,7 +316,8 @@
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
     }
 
-    .z-header-right { display: flex; align-items: center; gap: 6px; }
+    .z-header-right { display: flex; align-items: center; gap: 6px; flex-shrink: 1; min-width: 0; }
+    .z-header-right .z-btn-icon { flex-shrink: 0; }
 
     .z-model-badge {
       font-size: 11.5px;
@@ -311,6 +327,7 @@
       border-radius: 7px;
       border: 1px solid var(--border);
       max-width: 170px;
+      min-width: 0;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -327,7 +344,7 @@
       display: flex;
       flex-direction: column;
       gap: 12px;
-      min-height: 260px;
+      min-height: min(260px, calc(100vh - 220px));
       scrollbar-width: thin;
       scrollbar-color: var(--border-strong) transparent;
     }
@@ -787,6 +804,413 @@
     .z-send svg { transition: transform 0.2s var(--ease); }
     .z-send:active { transform: scale(0.92); }
 
+    /* Aviso sin clave */
+    .z-nokey {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+      background: var(--bg-surface);
+    }
+
+    .z-nokey[hidden] { display: none; }
+    .z-nokey.attention { animation: zNudge 0.35s var(--ease); }
+
+    @keyframes zNudge {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      75% { transform: translateX(4px); }
+    }
+
+    .z-nokey strong { display: block; font-size: 13px; margin-bottom: 2px; }
+    .z-nokey-text span { display: block; font-size: 12px; color: var(--text-muted); line-height: 1.45; }
+    .z-nokey-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .z-search-row { display: flex; align-items: center; gap: 6px; }
+    .z-search-row[hidden] { display: none; }
+    .z-search-count { font-size: 11.5px; color: var(--text-muted); white-space: nowrap; }
+
+    .z-perm-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .z-perm-badge[hidden] { display: none; }
+
+    .z-textarea-prompt {
+      height: auto;
+      min-height: 68px;
+      padding: 8px 10px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+
+    .z-support-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    /* Ventanas emergentes (asistente, atajos y confirmación) */
+    .z-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: transparent;
+      border: 0;
+      outline: 0;
+      box-shadow: none;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+
+    .z-overlay[hidden] { display: none; }
+
+    .z-modal {
+      width: min(430px, 100%);
+      max-height: calc(100vh - 32px);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 16px;
+      background: var(--bg-solid);
+      color: var(--text);
+      border: 0;
+      border-radius: var(--radius);
+      overflow: hidden;
+      animation: zPanelIn 0.2s var(--ease);
+    }
+
+    .z-modal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .z-modal-title { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+    .z-modal-sub { font-size: 12.5px; color: var(--text-muted); line-height: 1.5; }
+    .z-modal-body { display: flex; flex-direction: column; gap: 10px; }
+    .z-modal-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+    .z-modal-foot-right { display: flex; gap: 6px; }
+
+    .z-example-box {
+      padding: 9px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      font-size: 12.5px;
+      line-height: 1.45;
+      font-style: italic;
+      color: var(--text);
+    }
+
+    .z-shortcuts { display: flex; flex-direction: column; gap: 8px; }
+    .z-shortcut-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 12.5px; color: var(--text); }
+
+    .z-shortcut-row kbd {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 11px;
+      padding: 3px 7px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    /* ================= ASISTENTE DE CONFIGURACIÓN INICIAL ================= */
+    .zo-overlay {
+      --radius: 16px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: transparent;
+      border: 0;
+      outline: 0;
+      box-shadow: none;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      z-index: 100001;
+      font-family: var(--font);
+      color: var(--text);
+    }
+
+    .zo-overlay[data-mode="dark"] {
+      --zobackdrop: rgba(5, 5, 8, 0.72);
+      --bg: #0f0f12;
+      --surface: #17171c;
+      --hover: #212128;
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+    }
+
+    .zo-overlay[data-mode="light"] {
+      --zobackdrop: rgba(15, 15, 20, 0.36);
+      --bg: #ffffff;
+      --surface: #f4f4f6;
+      --hover: #e8e8ed;
+      --border: rgba(0, 0, 0, 0.09);
+      --text: #18181b;
+      --muted: #52525b;
+      --ok: #16a34a;
+      --warn: #d97706;
+    }
+
+    .zo-overlay[data-accent="sky"]     { --accent: #38bdf8; --accent-hover: #2496cd; --accent-soft: rgba(56, 189, 248, 0.14); --accent-glow: rgba(56, 189, 248, 0.35); }
+    .zo-overlay[data-accent="crimson"] { --accent: #ef4444; --accent-hover: #dc2626; --accent-soft: rgba(239, 68, 68, 0.14); --accent-glow: rgba(239, 68, 68, 0.35); }
+    .zo-overlay[data-accent="emerald"] { --accent: #10b981; --accent-hover: #059669; --accent-soft: rgba(16, 185, 129, 0.14); --accent-glow: rgba(16, 185, 129, 0.35); }
+    .zo-overlay[data-accent="violet"]  { --accent: #8b5cf6; --accent-hover: #7c3aed; --accent-soft: rgba(139, 92, 246, 0.14); --accent-glow: rgba(139, 92, 246, 0.35); }
+    .zo-overlay[data-accent="amber"]   { --accent: #f59e0b; --accent-hover: #d97706; --accent-soft: rgba(245, 158, 11, 0.14); --accent-glow: rgba(245, 158, 11, 0.35); }
+    .zo-overlay[data-accent="pink"]    { --accent: #ec4899; --accent-hover: #db2777; --accent-soft: rgba(236, 72, 153, 0.14); --accent-glow: rgba(236, 72, 153, 0.35); }
+
+    .zo-overlay.open {
+      display: flex;
+      animation: zoFade 0.2s var(--ease);
+    }
+
+    @keyframes zoFade {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .zo-card {
+      width: 100%;
+      max-width: 540px;
+      max-height: calc(100vh - 36px);
+      overflow-y: auto;
+      overflow-x: hidden;
+      background: var(--bg);
+      border: 0;
+      border-radius: var(--radius);
+      animation: zoPop 0.26s var(--ease);
+    }
+
+    @keyframes zoPop {
+      from { opacity: 0; transform: translateY(10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .zo-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .zo-brand { display: flex; align-items: center; gap: 11px; }
+
+    .zo-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .zo-title { font-size: 15px; font-weight: 700; letter-spacing: -0.015em; }
+    .zo-sub { font-size: 12px; color: var(--muted); }
+
+    .zo-steps { display: flex; gap: 6px; padding: 12px 20px 0; }
+
+    .zo-step-pill {
+      flex: 1;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--surface);
+      overflow: hidden;
+    }
+
+    .zo-step-pill > i {
+      display: block;
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.3s var(--ease);
+    }
+
+    .zo-step-pill.done > i,
+    .zo-step-pill.active > i { width: 100%; }
+    .zo-step-pill.done > i { opacity: 0.55; }
+
+    .zo-body {
+      padding: 18px 20px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .zo-pane { display: none; flex-direction: column; gap: 14px; }
+    .zo-pane.active { display: flex; animation: zoFade 0.2s var(--ease); }
+
+    .zo-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+
+    .zo-option {
+      text-align: left;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: border-color 0.2s var(--ease), background 0.2s var(--ease), transform 0.18s var(--ease);
+    }
+
+    .zo-option:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .zo-option.selected { border-color: var(--accent); background: var(--accent-soft); }
+    .zo-option strong { font-size: 13px; }
+    .zo-option span { font-size: 11.5px; color: var(--muted); }
+    .zo-option[data-provider="custom"] { grid-column: 1 / -1; }
+
+    .zo-field { display: flex; flex-direction: column; gap: 6px; }
+    .zo-label { font-size: 12px; font-weight: 600; color: var(--muted); }
+
+    .zo-input, .zo-select {
+      width: 100%;
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+    }
+
+    .zo-input:focus, .zo-select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .zo-theme-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .zo-swatches { display: flex; gap: 9px; flex-wrap: wrap; }
+
+    .zo-swatch {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.2s var(--ease), border-color 0.2s var(--ease);
+    }
+
+    .zo-swatch:hover { transform: scale(1.14); }
+    .zo-swatch.active { border-color: var(--text); transform: scale(1.1); }
+
+    .zo-seg {
+      display: inline-flex;
+      background: var(--bg);
+      padding: 3px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .zo-seg button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.18s var(--ease), color 0.18s var(--ease);
+    }
+
+    .zo-seg button.active { background: var(--surface); color: var(--text); }
+
+    .zo-status {
+      font-size: 12px;
+      color: var(--muted);
+      min-height: 18px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .zo-status.ok { color: var(--ok); }
+    .zo-status.warn { color: var(--warn); }
+
+    .zo-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .zo-btn {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.18s var(--ease), border-color 0.18s var(--ease), transform 0.15s var(--ease);
+    }
+
+    .zo-btn:hover { background: var(--hover); transform: translateY(-1px); }
+    .zo-btn:active { transform: scale(0.96); }
+    .zo-btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    .zo-btn-primary {
+      border-color: transparent;
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .zo-btn-primary:hover {
+      background: var(--accent-hover);
+      box-shadow: 0 8px 20px -6px var(--accent-glow);
+    }
+
+    .zo-overlay button:focus-visible,
+    .zo-overlay input:focus-visible,
+    .zo-overlay select:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    @media (max-width: 520px) {
+      .zo-grid-2 { grid-template-columns: 1fr; }
+      .zo-theme-row { flex-direction: column; align-items: flex-start; }
+    }
+
     .z-btn-icon.listening {
       background: var(--accent-soft);
       color: var(--accent);
@@ -862,7 +1286,20 @@
         </div>
 
         <div class="z-header-right">
+          <span class="z-perm-badge" id="z-perm-badge" hidden></span>
           <span class="z-model-badge" id="z-model-badge">gemini-3.5-flash-lite</span>
+          <button class="z-btn-icon" id="z-search-btn" type="button" title="Buscar en el historial (Ctrl+F)" aria-label="Buscar en el historial">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="7"/>
+              <path d="m21 21-4.3-4.3"/>
+            </svg>
+          </button>
+          <button class="z-btn-icon" id="z-shortcuts-btn" type="button" title="Atajos (Ctrl+K)" aria-label="Atajos de teclado">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="2" y="6" width="20" height="12" rx="2"/>
+              <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>
+            </svg>
+          </button>
           <button class="z-btn-icon" id="z-new-chat" type="button" title="Nuevo chat">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M12 5v14M5 12h14"/>
@@ -879,6 +1316,22 @@
       <div class="z-body" id="z-body">
         <!-- VISTA CHAT -->
         <div class="z-view active" id="view-chat">
+          <div class="z-nokey" id="z-nokey-card" hidden>
+            <div class="z-nokey-text">
+              <strong>Conecta una IA para empezar</strong>
+              <span id="z-nokey-detail">Añade tu API Key en Ajustes o usa Ollama en tu equipo, sin clave.</span>
+            </div>
+            <div class="z-nokey-actions">
+              <button class="z-btn-primary" id="z-nokey-settings" type="button">Ir a Ajustes</button>
+              <button class="z-btn-ghost" id="z-nokey-ollama" type="button">Usar Ollama local</button>
+              <button class="z-btn-ghost" id="z-nokey-example" type="button">Escribir ejemplo</button>
+            </div>
+          </div>
+          <div class="z-search-row" id="z-search-row" hidden>
+            <input class="z-input" id="z-history-search" type="search" placeholder="Buscar en esta conversación…" autocomplete="off" />
+            <span class="z-search-count" id="z-search-count"></span>
+            <button class="z-btn-icon" id="z-search-close" type="button" title="Cerrar búsqueda" aria-label="Cerrar búsqueda">✕</button>
+          </div>
           <div class="z-welcome" id="z-welcome">
             <h2>Hola, soy Zoraq</h2>
             <p>Escribe, dicta o adjunta un archivo para empezar.</p>
@@ -1019,6 +1472,24 @@
 
           <div class="z-section">
             <div class="z-section-title">Idioma y comportamiento</div>
+            <div class="z-field">
+              <label class="z-label" for="z-prompt-preset">Personalidad de Zoraq</label>
+              <select class="z-select" id="z-prompt-preset">
+                <option value="identidad">Estándar (Zoraq)</option>
+                <option value="codigo">Código</option>
+                <option value="traduccion">Traducción</option>
+                <option value="resumen">Resumen</option>
+                <option value="correo">Correo</option>
+                <option value="propio">Personalizada</option>
+              </select>
+            </div>
+            <div class="z-field">
+              <label class="z-label" for="z-system-prompt">
+                <span>Instrucciones del sistema</span>
+                <span class="z-hint" id="z-prompt-state"></span>
+              </label>
+              <textarea class="z-input z-textarea-prompt" id="z-system-prompt" rows="3" spellcheck="false"></textarea>
+            </div>
             <div class="z-row">
               <div class="z-field">
                 <label class="z-label" for="z-lang">Idioma</label>
@@ -1072,6 +1543,40 @@
             </div>
           </div>
 
+          <div class="z-section">
+            <div class="z-section-title">Acciones del sistema</div>
+            <p class="z-hint">Cada acción pide confirmación antes de ejecutarse. <span id="z-perm-status">Activas: ninguna</span></p>
+            <div class="z-row">
+              <span class="z-label">Abrir aplicaciones</span>
+              <input class="z-switch" id="z-perm-apps" type="checkbox" />
+            </div>
+            <div class="z-row">
+              <span class="z-label">Cambiar volumen</span>
+              <input class="z-switch" id="z-perm-volume" type="checkbox" />
+            </div>
+            <div class="z-row">
+              <span class="z-label">Hacer capturas de pantalla</span>
+              <input class="z-switch" id="z-perm-capture" type="checkbox" />
+            </div>
+            <div class="z-row">
+              <span class="z-label">Ejecutar comandos</span>
+              <input class="z-switch" id="z-perm-commands" type="checkbox" />
+            </div>
+          </div>
+
+          <div class="z-section">
+            <div class="z-section-title">Datos y soporte</div>
+            <p class="z-hint">La exportación nunca incluye tus API Keys.</p>
+            <div class="z-support-actions">
+              <button class="z-btn-ghost" id="z-export" type="button">Exportar configuración</button>
+              <button class="z-btn-ghost" id="z-import" type="button">Importar configuración</button>
+              <button class="z-btn-ghost" id="z-diagnostics" type="button">Copiar diagnóstico</button>
+              <button class="z-btn-ghost" id="z-open-onboarding" type="button">Asistente inicial</button>
+              <input type="file" id="z-import-file" accept="application/json,.json" hidden />
+            </div>
+            <span class="z-hint" id="z-support-status"></span>
+          </div>
+
           <div class="z-settings-bar">
             <span class="z-saved-text" id="z-saved-text">Guardado en local</span>
             <div style="display:flex;gap:6px;">
@@ -1111,6 +1616,184 @@
         </div>
       </footer>
     </section>
+  </div>
+
+  <!-- ASISTENTE INICIAL (zoraq-onboarding) -->
+  <div class="zo-overlay" id="zo-overlay" data-mode="dark" data-accent="sky" role="dialog" aria-modal="true" aria-labelledby="zo-title">
+    <div class="zo-card">
+      <header class="zo-head">
+        <div class="zo-brand">
+          <div class="zo-logo" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 32 32" fill="none">
+              <path d="M7 8.5H25L11.5 23.5H25.5" stroke="var(--accent)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div>
+            <div class="zo-title" id="zo-title">Bienvenido a Zoraq</div>
+            <div class="zo-sub" id="zo-subtitle">Configura tu aspecto, IA e idioma en 1 minuto</div>
+          </div>
+        </div>
+        <button class="zo-btn" id="zo-skip" type="button">Omitir</button>
+      </header>
+
+      <div class="zo-steps" aria-hidden="true">
+        <div class="zo-step-pill active" data-pill="0"><i></i></div>
+        <div class="zo-step-pill" data-pill="1"><i></i></div>
+        <div class="zo-step-pill" data-pill="2"><i></i></div>
+      </div>
+
+      <div class="zo-body">
+        <!-- PASO 1: APARIENCIA E IDIOMA -->
+        <section class="zo-pane active" data-pane="0">
+          <div class="zo-theme-row">
+            <div>
+              <div style="font-size:13px;font-weight:600;">Modo de ventana</div>
+              <div style="font-size:11.5px;color:var(--muted);">Oscuro para minimizar deslumbramiento o claro</div>
+            </div>
+            <div class="zo-seg" id="zo-mode-seg">
+              <button type="button" class="active" data-mode="dark">Oscuro</button>
+              <button type="button" data-mode="light">Claro</button>
+            </div>
+          </div>
+
+          <div class="zo-theme-row">
+            <div>
+              <div style="font-size:13px;font-weight:600;">Color de acento</div>
+              <div style="font-size:11.5px;color:var(--muted);">Cambia botones, bordes activos y dock</div>
+            </div>
+            <div class="zo-swatches" id="zo-swatches">
+              <button type="button" class="zo-swatch active" data-accent="sky" style="background:#38bdf8" title="Cielo"></button>
+              <button type="button" class="zo-swatch" data-accent="crimson" style="background:#ef4444" title="Carmesí"></button>
+              <button type="button" class="zo-swatch" data-accent="emerald" style="background:#10b981" title="Esmeralda"></button>
+              <button type="button" class="zo-swatch" data-accent="violet" style="background:#8b5cf6" title="Violeta"></button>
+              <button type="button" class="zo-swatch" data-accent="amber" style="background:#f59e0b" title="Ámbar"></button>
+              <button type="button" class="zo-swatch" data-accent="pink" style="background:#ec4899" title="Rosa"></button>
+            </div>
+          </div>
+
+          <div class="zo-field">
+            <label class="zo-label" for="zo-lang">Idioma de respuesta</label>
+            <select class="zo-select" id="zo-lang">
+              <option value="auto">Automático (detecta el mensaje)</option>
+              <option value="es">Español</option>
+              <option value="ca-val">Valencià</option>
+              <option value="en">English</option>
+              <option value="fr">Français</option>
+              <option value="pt">Português</option>
+              <option value="de">Deutsch</option>
+            </select>
+          </div>
+        </section>
+
+        <!-- PASO 2: PROVEEDOR Y API -->
+        <section class="zo-pane" data-pane="1">
+          <div class="zo-grid-2" id="zo-providers">
+            <button type="button" class="zo-option selected" data-provider="gemini" data-model="gemini-3.5-flash-lite" data-endpoint="">
+              <strong>Gemini (Google)</strong>
+              <span>Chat, voz neuronal y transcripción</span>
+            </button>
+            <button type="button" class="zo-option" data-provider="openai" data-model="gpt-4o-mini" data-endpoint="https://api.openai.com/v1">
+              <strong>ChatGPT (OpenAI)</strong>
+              <span>Chat, dictado y voz del sistema</span>
+            </button>
+            <button type="button" class="zo-option" data-provider="anthropic" data-model="claude-sonnet-4-5" data-endpoint="https://api.anthropic.com/v1">
+              <strong>Claude (Anthropic)</strong>
+              <span>Razonamiento y redacción</span>
+            </button>
+            <button type="button" class="zo-option" data-provider="ollama" data-model="llama3.2" data-endpoint="http://127.0.0.1:11434">
+              <strong>Ollama (Local)</strong>
+              <span>Sin API Key ni conexión a Internet</span>
+            </button>
+            <button type="button" class="zo-option" data-provider="custom" data-model="" data-endpoint="">
+              <strong>Endpoint propio</strong>
+              <span>Compatible con OpenAI: URL base y clave</span>
+            </button>
+          </div>
+
+          <div class="zo-grid-2">
+            <div class="zo-field">
+              <label class="zo-label" for="zo-model">Modelo</label>
+              <input class="zo-input" id="zo-model" type="text" value="gemini-3.5-flash-lite" />
+            </div>
+            <div class="zo-field">
+              <label class="zo-label" for="zo-endpoint">URL base (opcional)</label>
+              <input class="zo-input" id="zo-endpoint" type="url" placeholder="https://api.ejemplo.com/v1" />
+            </div>
+          </div>
+
+          <div class="zo-field">
+            <label class="zo-label" for="zo-apikey">API Key (se guarda cifrada en local)</label>
+            <div style="display:flex;gap:8px;">
+              <input class="zo-input" id="zo-apikey" type="password" placeholder="Pega tu clave o déjala vacía para Ollama" autocomplete="off" />
+              <button class="zo-btn" id="zo-toggle-key" type="button">Ver</button>
+              <button class="zo-btn" id="zo-test-btn" type="button">Probar</button>
+            </div>
+          </div>
+
+          <div class="zo-status" id="zo-test-status">Puedes configurar esto ahora o cambiarlo luego en Ajustes.</div>
+        </section>
+
+        <!-- PASO 3: ATAJOS Y LISTO -->
+        <section class="zo-pane" data-pane="2">
+          <div class="zo-theme-row">
+            <div>
+              <div style="font-size:13px;font-weight:600;">Iniciar con el sistema</div>
+              <div style="font-size:11.5px;color:var(--muted);">Mantiene el dock listo al encender el equipo</div>
+            </div>
+            <input type="checkbox" id="zo-autostart" checked style="width:18px;height:18px;accent-color:var(--accent);cursor:pointer;" />
+          </div>
+
+          <div class="zo-theme-row">
+            <div>
+              <div style="font-size:13px;font-weight:600;">Acciones del sistema</div>
+              <div style="font-size:11.5px;color:var(--muted);">Abrir apps, volumen, capturas y comandos; siempre piden confirmación</div>
+            </div>
+            <input type="checkbox" id="zo-confirm-cmds" style="width:18px;height:18px;accent-color:var(--accent);cursor:pointer;" />
+          </div>
+
+          <div class="zo-status ok" id="zo-summary">Todo listo para guardar y abrir Zoraq.</div>
+        </section>
+      </div>
+
+      <footer class="zo-foot">
+        <button class="zo-btn" id="zo-prev" type="button" disabled>Atrás</button>
+        <div style="display:flex;gap:8px;">
+          <button class="zo-btn zo-btn-primary" id="zo-next" type="button">Siguiente</button>
+          <button class="zo-btn zo-btn-primary" id="zo-finish" type="button" style="display:none;">Guardar y empezar</button>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ATAJOS DE TECLADO -->
+  <div class="z-overlay" id="z-shortcuts" hidden>
+    <div class="z-modal" role="dialog" aria-modal="true" aria-labelledby="z-shorts-title">
+      <div class="z-modal-head">
+        <h3 class="z-modal-title" id="z-shorts-title">Atajos de teclado</h3>
+        <button class="z-btn-icon" id="z-shorts-close" type="button" title="Cerrar" aria-label="Cerrar atajos">✕</button>
+      </div>
+      <div class="z-shortcuts">
+        <div class="z-shortcut-row"><kbd>Enter</kbd><span>Enviar mensaje</span></div>
+        <div class="z-shortcut-row"><kbd>Shift + Enter</kbd><span>Nueva línea</span></div>
+        <div class="z-shortcut-row"><kbd>Ctrl / Cmd + K</kbd><span>Abrir o cerrar atajos</span></div>
+        <div class="z-shortcut-row"><kbd>Ctrl / Cmd + F</kbd><span>Buscar en el historial</span></div>
+        <div class="z-shortcut-row"><kbd>Ctrl / Cmd + Shift + N</kbd><span>Nuevo chat</span></div>
+        <div class="z-shortcut-row"><kbd>Ctrl / Cmd + 1 · 2 · 3</kbd><span>Chat · Live · Ajustes</span></div>
+        <div class="z-shortcut-row"><kbd>Esc</kbd><span>Cerrar ventana emergente</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFIRMACIÓN DE ACCIONES -->
+  <div class="z-overlay" id="z-confirm" hidden>
+    <div class="z-modal" role="alertdialog" aria-modal="true" aria-labelledby="z-confirm-title">
+      <h3 class="z-modal-title" id="z-confirm-title">Confirmar acción</h3>
+      <p class="z-modal-sub" id="z-confirm-detail"></p>
+      <div class="z-modal-foot">
+        <button class="z-btn-ghost" id="z-confirm-cancel" type="button">Cancelar</button>
+        <button class="z-btn-primary" id="z-confirm-ok" type="button">Permitir</button>
+      </div>
+    </div>
   </div>
 
   <script type="module" src="app.js"></script>

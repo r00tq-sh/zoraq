@@ -10,10 +10,18 @@ Oscuro suave · Azul cielo · Temas a tu gusto
 
 <p align="center">
   <img src="docs/captura-chat.png" alt="Chat de Zoraq" width="49%">
-  <img src="docs/captura-ajustes.png" alt="Proveedores de IA en Ajustes" width="49%">
+  <img src="docs/captura-ajustes.png" alt="Ajustes de Zoraq" width="49%">
 </p>
 
 Zoraq es una aplicación de escritorio ligera para Windows y Linux. Tiene un dock superior fijo y centrado desde el que puedes abrir el chat, el modo Live por voz y los ajustes. Funciona con **Gemini (Google)**, **ChatGPT (OpenAI)**, **Claude (Anthropic)**, **Ollama (modelos locales)** y cualquier **API compatible con OpenAI**.
+
+## Quick Start
+
+1. Descarga el archivo de tu sistema desde [Releases](https://github.com/r00tq-sh/zoraq/releases) y ábrelo.
+2. En la primera apertura se muestra el **Asistente inicial** en 3 pasos: aspecto e idioma, proveedor u **Ollama (local)** con prueba de conexión, y opciones finales. Puedes omitirlo y reabrirlo desde **Ajustes → Datos y soporte → Asistente inicial**.
+3. Escribe en el chat. Pulsa **Ctrl/Cmd + K** para ver todos los atajos y **Ctrl/Cmd + F** para buscar en la conversación.
+
+Si aún no hay clave, el chat muestra una tarjeta con acceso directo a Ajustes y a Ollama local, sin errores secos.
 
 ## Descargar Zoraq
 
@@ -50,15 +58,15 @@ Guía detallada de instalación y uso: [docs/GUIA.md](docs/GUIA.md).
 
 No hacen falta conocimientos técnicos para usar Gemini, ChatGPT o Claude: solo una clave de API del proveedor elegido.
 
-### Proveedores de IA
+### Compatibilidad de proveedores
 
-| Proveedor | API Key | URL base por defecto | Notas |
-| --- | --- | --- | --- |
-| **Gemini (Google)** | Sí | La de Google | Voz neuronal y transcripción |
-| **ChatGPT (OpenAI)** | Sí | `https://api.openai.com/v1` | Dictado con Whisper; voz del sistema |
-| **Claude (Anthropic)** | Sí | `https://api.anthropic.com/v1` | Sin dictado ni TTS propios |
-| **Ollama (modelos locales)** | No | `http://127.0.0.1:11434` | Chat en local, sin nube |
-| **Compatible OpenAI** | Sí | La de tu servidor | Cualquier endpoint con `/chat/completions` |
+| Proveedor | API Key | URL base por defecto | Chat | Dictado | Lectura en voz alta | Notas |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Gemini (Google)** | Sí | La de Google | Sí | Sí | Sí (voz neuronal) | Recomendado para Live y voz |
+| **ChatGPT (OpenAI)** | Sí | `https://api.openai.com/v1` | Sí | Sí (Whisper) | Voz del sistema | Modelos GPT y Whisper |
+| **Claude (Anthropic)** | Sí | `https://api.anthropic.com/v1` | Sí | No | Voz del sistema | Sin audio propio |
+| **Ollama (modelos locales)** | No | `http://127.0.0.1:11434` | Sí | No | No | Chat local, sin nube |
+| **Compatible OpenAI** | Sí | La de tu servidor | Sí | Depende del servidor | Depende del servidor | Necesita `/chat/completions` |
 
 Cada proveedor guarda su propia configuración. Las claves se cifran en tu equipo con `safeStorage` de Electron y se guardan en la carpeta de datos del usuario, nunca en el repositorio.
 
@@ -72,21 +80,23 @@ ollama list
 ```
 
 2. Deja Ollama abierto o ejecuta `ollama serve`.
-3. En Zoraq abre **Ajustes → Proveedores de IA** y elige **Ollama (modelos locales)**.
-4. Deja la URL base `http://127.0.0.1:11434` y pulsa **Probar** o **Guardar proveedor**.
-5. Elige el modelo local en el selector de modelo del chat.
+3. En Zoraq abre **Ajustes → Proveedor de IA** y elige **Ollama (Local)**, o pulsa **Usar Ollama local** en la tarjeta del chat.
+4. Deja la URL base `http://127.0.0.1:11434`, escribe el modelo instalado (por ejemplo `llama3.2`) y pulsa **Guardar**.
 
 Con Ollama el chat funciona en local y no necesita clave. El modo Live y el dictado necesitan Gemini o ChatGPT porque Ollama no transcribe audio de forma estándar.
 
 ## Funciones
 
 - Dock superior fijo y centrado, con estética oscura y acentos suaves.
-- Chat con respuestas en streaming, historial local, adjuntar archivos e imágenes, respuestas rápidas y comandos.
+- Chat con respuestas en streaming, historial local con búsqueda, adjuntar archivos e imágenes y acciones del sistema con confirmación.
 - Modo Live con voz, dictado por micrófono y lectura de respuestas.
 - Palmadas configurables para abrir el dictado.
 - Atajo global `Ctrl+Shift+Space` para abrir el chat y atajo para enviar el texto seleccionado.
 - Interfaz minimalista: un dock flotante y un panel con tres pestañas (Chat, Live y Ajustes). Los botones tienen animaciones y brillo al pasar el ratón.
-- Ajustes sencillos en una sola columna: apariencia, proveedor de IA, idioma, tono, temperatura, voz automática, historial, palmadas y dock.
+- **Asistente inicial** automático en el primer arranque (aspecto, idioma, proveedor, prueba de conexión y opciones) y tarjeta guiada cuando falta la API Key, con acceso directo a Ajustes y a Ollama local. La API Key solo se guarda cifrada con `safeStorage`, nunca en `localStorage`.
+- Ajustes sencillos en una sola columna: apariencia, proveedor de IA, personalidad (presets Código, Traducción, Resumen y Correo), idioma, tono, temperatura, voz automática, historial, palmadas, dock, acciones del sistema y soporte.
+- Acciones del sistema (abrir aplicaciones, volumen, capturas y comandos) desactivadas por defecto: cada una pide confirmación y se muestra un indicador de las que están activas.
+- Exportar e importar configuración sin API Keys; búsqueda en el historial; panel de atajos con `Ctrl/Cmd + K`; informe de diagnóstico sanitizado para soporte.
 - Apariencia personalizable: colores de acento (Cielo, Carmesí, Esmeralda, Violeta, Ámbar y Rosa o uno propio), modo claro/oscuro, colores propios del fondo del chat y de las burbujas, e icono de la aplicación propio (PNG, JPG o WebP).
 - Multiplataforma: Windows (portable), Linux (AppImage, `.deb`, `.tar.gz`) y configuración lista para macOS.
 

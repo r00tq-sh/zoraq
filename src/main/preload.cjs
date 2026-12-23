@@ -138,6 +138,9 @@ contextBridge.exposeInMainWorld("asistenteDesktop", {
   updaterDownload: (options) => ipcRenderer.invoke("updater:download", options),
   updaterInstall: (filePath) => ipcRenderer.invoke("updater:install", filePath),
 
+  // Asistente inicial: marca el onboarding como completado en el proceso principal
+  onboardingComplete: (data) => ipcRenderer.invoke("onboarding:complete", data),
+
   // Apariencia: tema de colores e icono de la aplicación
   appearanceGet: () => ipcRenderer.invoke("appearance:get"),
   appearanceSave: (data) => ipcRenderer.invoke("appearance:save", data),

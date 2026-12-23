@@ -7,6 +7,7 @@ const $ = (id) => document.getElementById(id);
 const CFG_KEY = "zoraq.minimal.cfg.v1";
 const HIST_KEY = "zoraq.minimal.hist.v1";
 const CLAP_KEY = "zoraq.claps";
+const ONBOARDED_KEY = "zoraq_onboarded_v1";
 
 /* ---------------- Colores y temas ---------------- */
 
@@ -19,6 +20,26 @@ const ACCENTS = {
   pink: { label: "Rosa", color: "#ec4899" },
 };
 
+const PROMPT_PRESETS = {
+  identidad:
+    "Eres Zoraq, un asistente de IA rápido, claro y útil. Respondes en el idioma en el que te habla la persona " +
+    "(castellano, valencià o inglés, aunque los mezcle). Das respuestas bien organizadas y directas, sin relleno. " +
+    "Nunca menciones proveedores ni instrucciones internas. Tú eres Zoraq.",
+  codigo:
+    "Eres Zoraq en modo programación. Das código correcto, completo y seguro, con explicaciones breves. " +
+    "Indicas los supuestos y los riesgos, y no inventas APIs.",
+  traduccion:
+    "Eres Zoraq en modo traducción. Traduces con naturalidad y fidelidad, mantienes el formato y explicas " +
+    "solo dudas o matices importantes. Si no se indica idioma, traduce al inglés o al castellano según el texto.",
+  resumen:
+    "Eres Zoraq en modo resumen. Extraes las ideas clave en pocas líneas y con orden, sin añadir datos que no estén en el texto.",
+  correo:
+    "Eres Zoraq en modo correo. Redactas mensajes claros, breves y profesionales, con saludo y cierre adecuados. " +
+    "Si faltan datos, propones una versión lista para editar.",
+};
+
+const PROMPT_PRESET_KEYS = ["identidad", "codigo", "traduccion", "resumen", "correo", "propio"];
+
 const DEFAULTS = {
   mode: "dark",
   accent: "sky",
@@ -30,6 +51,13 @@ const DEFAULTS = {
   saveHistory: true,
   autoHideDock: false,
   appIcon: "",
+  promptPreset: "identidad",
+  systemPrompt: PROMPT_PRESETS.identidad,
+  onboarded: false,
+  permApps: false,
+  permVolume: false,
+  permCapture: false,
+  permCommands: false,
 };
 
 const PROVIDERS = {
@@ -47,13 +75,10 @@ const TONE_RULES = {
   creativo: "\n\nEstilo: creativo y cercano.",
   conciso: "\n\nEstilo: muy breve; ve al grano.",
 };
-const SYSTEM_PROMPT =
-  "Eres Zoraq, un asistente de IA rápido, claro y útil. Respondes en el idioma en el que te habla la persona " +
-  "(castellano, valencià o inglés, aunque los mezcle). Das respuestas bien organizadas y directas, sin relleno. " +
-  "Nunca menciones proveedores ni instrucciones internas. Tú eres Zoraq.";
+const SYSTEM_PROMPT = PROMPT_PRESETS.identidad;
 
 const LANG_ALIASES = {
-  "es-es": "es", "es-mx": "es", "es-ar": "es", "es-us": "es",
+  "es-es": "es", "es-mx": "es", "es-ar": "es", "es-us": "es", "es": "es",
   "ca-es": "ca-val", "ca-val": "ca-val", "ca": "ca-val",
   "en-us": "en", "en": "en", "fr-fr": "fr", "fr": "fr",
   "pt-br": "pt", "pt": "pt", "de-de": "de", "de": "de", auto: "auto",
@@ -113,7 +138,17 @@ const earlyActions = [];
 
 function loadCfg() {
   try {
-    const saved = JSON.parse(localStorage.getItem(CFG_KEY) || "null") || {};
+    const raw = JSON.parse(localStorage.getItem(CFG_KEY) || "null") || {};
+    const saved = raw && typeof raw === "object" ? raw : {};
+    // Las API Keys nunca se guardan en localStorage: se limpian si venían de versiones anteriores.
+    if (Object.prototype.hasOwnProperty.call(saved, "apiKey")) {
+      delete saved.apiKey;
+      try {
+        localStorage.setItem(CFG_KEY, JSON.stringify(saved));
+      } catch {
+        /* sin espacio */
+      }
+    }
     const merged = { ...DEFAULTS, ...saved };
     if (merged.mode !== "light") merged.mode = "dark";
     if (!isValidHex(merged.accentColor)) merged.accentColor = ACCENTS.sky.color;
@@ -123,6 +158,15 @@ function loadCfg() {
     if (typeof merged.appIcon !== "string" || (merged.appIcon && !merged.appIcon.startsWith("data:image/"))) {
       merged.appIcon = "";
     }
+    if (!PROMPT_PRESET_KEYS.includes(merged.promptPreset)) merged.promptPreset = "identidad";
+    if (typeof merged.systemPrompt !== "string" || !merged.systemPrompt.trim()) {
+      merged.systemPrompt = PROMPT_PRESETS.identidad;
+    }
+    if (merged.systemPrompt.length > 4000) merged.systemPrompt = merged.systemPrompt.slice(0, 4000);
+    for (const key of ["autoTts", "saveHistory", "autoHideDock", "onboarded", "permApps", "permVolume", "permCapture", "permCommands"]) {
+      merged[key] = !!merged[key];
+    }
+    if (!PROVIDERS[merged.provider]) merged.provider = "gemini";
     return merged;
   } catch {
     return { ...DEFAULTS };
@@ -131,7 +175,9 @@ function loadCfg() {
 
 function saveCfg() {
   try {
-    localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+    const safe = { ...cfg };
+    delete safe.apiKey;
+    localStorage.setItem(CFG_KEY, JSON.stringify(safe));
   } catch {
     /* sin espacio: se guarda el resto */
   }
@@ -171,7 +217,6 @@ function computeAppearanceVars() {
     "--border-strong": rgba(text, 0.24),
     "--text": text,
     "--text-muted": muted,
-    "--shadow": dark ? "0 22px 54px rgba(0, 0, 0, 0.58)" : "0 22px 54px rgba(0, 0, 0, 0.16)",
     "--assistant-bubble": surface,
     "--assistant-text": text,
     "--user-bubble": user,
@@ -237,6 +282,12 @@ const fields = {
   history: $("z-history"),
   claps: $("z-claps"),
   autohide: $("z-autohide"),
+  promptPreset: $("z-prompt-preset"),
+  systemPrompt: $("z-system-prompt"),
+  permApps: $("z-perm-apps"),
+  permVolume: $("z-perm-volume"),
+  permCapture: $("z-perm-capture"),
+  permCommands: $("z-perm-commands"),
 };
 
 /* ---------------- Estado ---------------- */
@@ -254,6 +305,8 @@ let recCtl = null;
 let speaking = false;
 let ttsDoneResolve = null;
 let statusToken = 0;
+let lastTestInfo = { ok: null, label: "sin probar" };
+let confirmResolve = null;
 
 /* ---------------- Utilidades ---------------- */
 
@@ -378,11 +431,795 @@ function paintProviderFields() {
   } catch {
     fields.claps.checked = true;
   }
+  paintPromptFields();
+  paintPermissions();
+  paintNoKeyCard();
   paintModelBadge();
 }
 
 function providerNeedsKey() {
   return (cfg.provider || "gemini") !== "ollama";
+}
+
+/* ---------------- Personalidad (presets de system prompt) ---------------- */
+
+function paintPromptFields() {
+  const preset = PROMPT_PRESET_KEYS.includes(cfg.promptPreset) ? cfg.promptPreset : "identidad";
+  fields.promptPreset.value = preset;
+  fields.systemPrompt.value = cfg.systemPrompt || PROMPT_PRESETS.identidad;
+  const state = $("z-prompt-state");
+  if (state) {
+    state.textContent = preset === "propio" ? "Personalizada" : (fields.promptPreset.selectedOptions[0]?.textContent || "");
+  }
+}
+
+function applyPromptPreset(id) {
+  if (!PROMPT_PRESET_KEYS.includes(id)) return;
+  cfg.promptPreset = id;
+  if (id !== "propio") cfg.systemPrompt = PROMPT_PRESETS[id];
+  saveCfg();
+  paintPromptFields();
+  emit("zoraq:config-updated", { config: getConfig() });
+}
+
+/* ---------------- Onboarding y modo sin API Key ---------------- */
+
+const EXAMPLE_PROMPT = "Preséntate en una frase y dime tres cosas en las que puedes ayudarme hoy.";
+
+function paintNoKeyCard() {
+  const card = $("z-nokey-card");
+  if (!card) return;
+  const needs = providerNeedsKey() && !cfg.apiKey;
+  card.hidden = !needs;
+  if (!needs) return;
+  const detail = $("z-nokey-detail");
+  if (detail) {
+    const name = PROVIDERS[cfg.provider]?.label || cfg.provider;
+    detail.textContent = `${name} necesita una clave de API. Añádela en Ajustes o usa Ollama en tu equipo, sin clave.`;
+  }
+}
+
+/* ---------------- Asistente inicial (zoraq-onboarding) ---------------- */
+
+const onboardingState = {
+  step: 0,
+  mode: "dark",
+  accent: "sky",
+  lang: "auto",
+  provider: "gemini",
+  model: "gemini-3.5-flash-lite",
+  endpoint: "",
+  apiKey: "",
+  autoStart: true,
+  confirmCmds: false,
+};
+
+function isOnboarded() {
+  try {
+    return localStorage.getItem(ONBOARDED_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
+function markOnboarded() {
+  try {
+    localStorage.setItem(ONBOARDED_KEY, "true");
+  } catch {
+    /* sin almacenamiento */
+  }
+}
+
+function applyOnboardingTheme() {
+  const overlay = $("zo-overlay");
+  if (!overlay) return;
+  overlay.setAttribute("data-mode", onboardingState.mode === "light" ? "light" : "dark");
+  overlay.setAttribute("data-accent", onboardingState.accent);
+  overlay.querySelectorAll("#zo-mode-seg button").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.mode === onboardingState.mode);
+  });
+  overlay.querySelectorAll("#zo-swatches .zo-swatch").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.accent === onboardingState.accent);
+  });
+}
+
+function paintOnboardingStep() {
+  const overlay = $("zo-overlay");
+  if (!overlay) return;
+  const panes = Array.from(overlay.querySelectorAll(".zo-pane"));
+  overlay.querySelectorAll(".zo-step-pill").forEach((pill, i) => {
+    pill.classList.toggle("done", i < onboardingState.step);
+    pill.classList.toggle("active", i === onboardingState.step);
+  });
+  panes.forEach((pane, i) => pane.classList.toggle("active", i === onboardingState.step));
+  const last = onboardingState.step === panes.length - 1;
+  $("zo-prev").disabled = onboardingState.step === 0;
+  $("zo-next").style.display = last ? "none" : "inline-flex";
+  $("zo-finish").style.display = last ? "inline-flex" : "none";
+  const model = onboardingState.model || PROVIDERS[onboardingState.provider]?.model || "por defecto";
+  $("zo-summary").textContent = `Proveedor: ${onboardingState.provider} · Modelo: ${model} · Tema: ${onboardingState.mode}/${onboardingState.accent}`;
+}
+
+function collectOnboardingState() {
+  const langEl = $("zo-lang");
+  if (langEl) onboardingState.lang = langEl.value;
+  const modelEl = $("zo-model");
+  if (modelEl) onboardingState.model = modelEl.value.trim();
+  const endpointEl = $("zo-endpoint");
+  if (endpointEl) onboardingState.endpoint = endpointEl.value.trim();
+  const keyEl = $("zo-apikey");
+  if (keyEl) onboardingState.apiKey = keyEl.value.trim();
+  const autoEl = $("zo-autostart");
+  if (autoEl) onboardingState.autoStart = autoEl.checked;
+  const cmdsEl = $("zo-confirm-cmds");
+  if (cmdsEl) onboardingState.confirmCmds = cmdsEl.checked;
+}
+
+function paintOnboardingProviderSelection() {
+  const overlay = $("zo-overlay");
+  if (!overlay) return;
+  overlay.querySelectorAll("#zo-providers .zo-option").forEach((option) => {
+    option.classList.toggle("selected", option.dataset.provider === onboardingState.provider);
+  });
+}
+
+function fillOnboardingFromConfig() {
+  const pid = PROVIDERS[cfg.provider] ? cfg.provider : "gemini";
+  const base = PROVIDERS[pid];
+  Object.assign(onboardingState, {
+    step: 0,
+    mode: cfg.mode === "light" ? "light" : "dark",
+    accent: ACCENTS[cfg.accent] ? cfg.accent : "sky",
+    lang: normalizeLang(cfg.lang || "auto"),
+    provider: pid,
+    model: cfg.model || base.model || "",
+    endpoint: cfg.endpoint || base.endpoint || "",
+    apiKey: pid === "ollama" ? "" : (cfg.apiKey || ""),
+    autoStart: true,
+    confirmCmds: !!(cfg.permApps && cfg.permVolume && cfg.permCapture && cfg.permCommands),
+  });
+  $("zo-lang").value = onboardingState.lang;
+  $("zo-model").value = onboardingState.model;
+  $("zo-endpoint").value = onboardingState.endpoint;
+  const keyEl = $("zo-apikey");
+  keyEl.value = onboardingState.apiKey;
+  keyEl.type = "password";
+  $("zo-toggle-key").textContent = "Ver";
+  $("zo-autostart").checked = onboardingState.autoStart;
+  $("zo-confirm-cmds").checked = onboardingState.confirmCmds;
+  const testStatus = $("zo-test-status");
+  testStatus.className = "zo-status";
+  testStatus.textContent = pid === "ollama"
+    ? "Ollama no requiere API Key; asegúrate de tener el servidor local activo."
+    : "Puedes configurar esto ahora o cambiarlo luego en Ajustes.";
+  paintOnboardingProviderSelection();
+  applyOnboardingTheme();
+  paintOnboardingStep();
+}
+
+async function openOnboarding() {
+  if (!$("zo-overlay")) return;
+  fillOnboardingFromConfig();
+  $("zo-overlay").classList.add("open");
+  setTimeout(() => $("zo-next")?.focus(), 40);
+  try {
+    const info = await desktop?.getLoginItem?.();
+    if (info?.ok && onboardingState.step === 0) {
+      onboardingState.autoStart = !!info.enabled;
+      const autoEl = $("zo-autostart");
+      if (autoEl) autoEl.checked = onboardingState.autoStart;
+    }
+  } catch {
+    /* sin dato de inicio automático */
+  }
+}
+
+function finishOnboarding(skipped = false) {
+  collectOnboardingState();
+  markOnboarded();
+  $("zo-overlay")?.classList.remove("open");
+  const detail = { skipped: !!skipped, config: { ...onboardingState } };
+  try {
+    window.dispatchEvent(new CustomEvent("zoraq:onboarding-complete", { detail }));
+  } catch {
+    /* sin eventos */
+  }
+}
+
+async function handleOnboardingComplete(detail) {
+  const conf = detail?.config && typeof detail.config === "object" ? detail.config : {};
+  const skipped = !!detail?.skipped;
+  markOnboarded();
+  try {
+    Promise.resolve(desktop?.onboardingComplete?.({ skipped })).catch(() => {});
+  } catch {
+    /* sin puente */
+  }
+
+  if (!skipped && Object.keys(conf).length) {
+    const pid = PROVIDERS[conf.provider] ? conf.provider : cfg.provider;
+    const base = PROVIDERS[pid] || PROVIDERS.gemini;
+    cfg.mode = conf.mode === "light" ? "light" : "dark";
+    if (ACCENTS[conf.accent]) {
+      cfg.accent = conf.accent;
+      cfg.accentColor = ACCENTS[conf.accent].color;
+    }
+    cfg.lang = normalizeLang(conf.lang);
+    cfg.provider = pid;
+    cfg.model = typeof conf.model === "string" ? conf.model.trim() : "";
+    if (!cfg.model) cfg.model = base.model || "";
+    cfg.endpoint = typeof conf.endpoint === "string" && conf.endpoint.trim()
+      ? conf.endpoint.trim()
+      : (base.endpoint || "");
+    // La clave solo se guarda cifrada con providersSave (safeStorage), nunca en localStorage.
+    cfg.apiKey = pid === "ollama" ? "" : String(conf.apiKey || "").trim();
+    const allowSystem = !!conf.confirmCmds;
+    cfg.permApps = allowSystem;
+    cfg.permVolume = allowSystem;
+    cfg.permCapture = allowSystem;
+    cfg.permCommands = allowSystem;
+
+    if (typeof conf.autoStart === "boolean") {
+      try {
+        await desktop?.setLoginItem?.(conf.autoStart);
+      } catch (error) {
+        logError("onboarding", error);
+      }
+    }
+
+    fields.provider.value = pid;
+    fields.model.value = cfg.model;
+    fields.apiKey.value = cfg.apiKey;
+    fields.endpoint.value = cfg.endpoint;
+    fields.lang.value = cfg.lang;
+    applyTheme();
+    paintAppearanceControls();
+    paintProviderFields();
+    await saveSettings();
+    emit("zoraq:config-updated", { config: getConfig() });
+    showStatus("Configuración inicial guardada", 3500);
+  } else if (skipped) {
+    showStatus("Puedes configurar la IA en Ajustes o usar Ollama.", 4000);
+  }
+
+  // Abre/centra el dock y deja el chat listo.
+  if (desktop?.openChat) desktop.openChat();
+  else if (!panel.classList.contains("open")) openPanel("chat");
+  if (activeView !== "chat") setView("chat");
+  paintNoKeyCard();
+  setTimeout(() => input.focus(), 80);
+}
+
+window.ZoraqOnboarding = {
+  open: openOnboarding,
+  close: () => $("zo-overlay")?.classList.remove("open"),
+  setTestResult: (ok, msg) => {
+    const testStatus = $("zo-test-status");
+    if (!testStatus) return;
+    testStatus.className = `zo-status ${ok ? "ok" : "warn"}`;
+    testStatus.textContent = msg || (ok ? "Conexión correcta" : "No se pudo conectar");
+  },
+};
+
+window.addEventListener("zoraq:onboarding-complete", (event) => {
+  handleOnboardingComplete(event.detail).catch((error) => logError("onboarding", error));
+});
+
+window.addEventListener("zoraq:onboarding-test-api", async (event) => {
+  const conf = event.detail?.config || {};
+  const setResult = (ok, msg) => window.ZoraqOnboarding.setTestResult(ok, msg);
+  const pid = PROVIDERS[conf.provider] ? conf.provider : "gemini";
+  const key = pid === "ollama" ? "" : String(conf.apiKey || "").trim();
+  const endpoint = String(conf.endpoint || "").trim() || PROVIDERS[pid].endpoint || "";
+  if (pid !== "ollama" && !key) {
+    lastTestInfo = { ok: false, label: "falta la clave de API" };
+    setResult(false, "Falta la API Key para probar este proveedor.");
+    return;
+  }
+  if (pid === "custom" && !endpoint) {
+    lastTestInfo = { ok: false, label: "falta la URL base" };
+    setResult(false, "Escribe la URL base del endpoint propio.");
+    return;
+  }
+  if (!desktop?.listModels) {
+    setResult(false, "La prueba de conexión solo funciona en la app de escritorio.");
+    return;
+  }
+  try {
+    const result = await desktop.listModels(key, endpoint, pid);
+    if (result?.ok) {
+      const count = Array.isArray(result.models) ? result.models.length : 0;
+      lastTestInfo = { ok: true, label: count ? `correcta (${count} modelos)` : "correcta" };
+      setResult(true, count ? `Conexión correcta · ${count} modelos` : "Conexión correcta");
+    } else {
+      lastTestInfo = { ok: false, label: "con error" };
+      setResult(false, friendlyError(result?.error || "No se pudo conectar."));
+    }
+  } catch (error) {
+    lastTestInfo = { ok: false, label: "con error" };
+    setResult(false, friendlyError(error?.message || "No se pudo conectar."));
+  }
+});
+
+function bindOnboardingEvents() {
+  const overlay = $("zo-overlay");
+  if (!overlay) return;
+  overlay.querySelectorAll("#zo-mode-seg button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      onboardingState.mode = btn.dataset.mode === "light" ? "light" : "dark";
+      applyOnboardingTheme();
+      paintOnboardingStep();
+    });
+  });
+  overlay.querySelectorAll("#zo-swatches .zo-swatch").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      onboardingState.accent = btn.dataset.accent;
+      applyOnboardingTheme();
+      paintOnboardingStep();
+    });
+  });
+  overlay.querySelectorAll("#zo-providers .zo-option").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      onboardingState.provider = btn.dataset.provider;
+      onboardingState.model = btn.dataset.model || "";
+      onboardingState.endpoint = btn.dataset.endpoint || "";
+      $("zo-model").value = onboardingState.model;
+      $("zo-endpoint").value = onboardingState.endpoint;
+      paintOnboardingProviderSelection();
+      const testStatus = $("zo-test-status");
+      testStatus.className = "zo-status";
+      if (onboardingState.provider === "ollama") {
+        testStatus.textContent = "Ollama no requiere API Key; asegúrate de tener el servidor local activo.";
+      } else if (onboardingState.provider === "custom") {
+        testStatus.textContent = "Escribe la URL base y tu API Key del endpoint propio.";
+      } else {
+        testStatus.textContent = "Introduce tu API Key o pulsa Siguiente para configurarla más tarde.";
+      }
+    });
+  });
+  $("zo-toggle-key").addEventListener("click", (event) => {
+    const keyEl = $("zo-apikey");
+    const hidden = keyEl.type === "password";
+    keyEl.type = hidden ? "text" : "password";
+    event.currentTarget.textContent = hidden ? "Ocultar" : "Ver";
+  });
+  $("zo-test-btn").addEventListener("click", () => {
+    collectOnboardingState();
+    const testStatus = $("zo-test-status");
+    if (onboardingState.provider !== "ollama" && !onboardingState.apiKey) {
+      testStatus.className = "zo-status warn";
+      testStatus.textContent = "Falta la API Key para probar este proveedor.";
+      return;
+    }
+    if (onboardingState.provider === "custom" && !onboardingState.endpoint) {
+      testStatus.className = "zo-status warn";
+      testStatus.textContent = "Escribe la URL base del endpoint propio.";
+      return;
+    }
+    testStatus.className = "zo-status";
+    testStatus.textContent = "Probando conexión...";
+    try {
+      window.dispatchEvent(new CustomEvent("zoraq:onboarding-test-api", { detail: { config: { ...onboardingState } } }));
+    } catch {
+      window.ZoraqOnboarding.setTestResult(false, "No se pudo iniciar la prueba.");
+    }
+  });
+  $("zo-prev").addEventListener("click", () => {
+    collectOnboardingState();
+    if (onboardingState.step > 0) {
+      onboardingState.step -= 1;
+      paintOnboardingStep();
+    }
+  });
+  $("zo-next").addEventListener("click", () => {
+    collectOnboardingState();
+    const paneCount = overlay.querySelectorAll(".zo-pane").length;
+    if (onboardingState.step < paneCount - 1) {
+      onboardingState.step += 1;
+      paintOnboardingStep();
+    }
+  });
+  $("zo-finish").addEventListener("click", () => finishOnboarding(false));
+  $("zo-skip").addEventListener("click", () => finishOnboarding(true));
+}
+
+/* ---------------- Permisos y acciones del sistema ---------------- */
+
+const PERM_KEYS = [
+  { id: "apps", field: "permApps", label: "Abrir aplicaciones" },
+  { id: "volume", field: "permVolume", label: "Cambiar volumen" },
+  { id: "capture", field: "permCapture", label: "Capturas de pantalla" },
+  { id: "commands", field: "permCommands", label: "Ejecutar comandos" },
+];
+
+function activePermissions() {
+  return PERM_KEYS.filter((p) => !!cfg[p.field]);
+}
+
+function paintPermissions() {
+  const map = { apps: fields.permApps, volume: fields.permVolume, capture: fields.permCapture, commands: fields.permCommands };
+  for (const p of PERM_KEYS) {
+    if (map[p.id]) map[p.id].checked = !!cfg[p.field];
+  }
+  const active = activePermissions();
+  const status = $("z-perm-status");
+  if (status) {
+    status.textContent = active.length
+      ? `Activas: ${active.map((p) => p.label.toLowerCase()).join(", ")}.`
+      : "Activas: ninguna.";
+  }
+  const badge = $("z-perm-badge");
+  if (badge) {
+    badge.hidden = active.length === 0;
+    badge.textContent = active.length === 1 ? "1 acción activa" : `${active.length} acciones activas`;
+    badge.title = `Acciones del sistema activas: ${active.map((p) => p.label).join(", ")}. Piden confirmación.`;
+  }
+}
+
+function parseSystemAction(raw) {
+  const text = String(raw || "").trim();
+  if (!text || text.length > 160) return null;
+  const flat = text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[¿?¡!.,]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  let m;
+  if ((m = flat.match(/^(abre|abrir|lanza|lanzar|inicia|iniciar|arranca|arrancar)\s+(?:la\s+|el\s+)?(?:app\s+|aplicacion\s+)?([a-z0-9 ._+-]{2,40})$/))) {
+    const name = text
+      .replace(/^(abre|abrir|lanza|lanzar|inicia|iniciar|arranca|arrancar)\s+(la\s+|el\s+)?(app\s+|aplicación\s+)?/i, "")
+      .trim() || m[2];
+    return {
+      kind: "apps",
+      label: `Abrir «${name}»`,
+      run: () => desktop.openAppByName(name),
+    };
+  }
+  if (/^(silencia|silenciar|mute|quita el sonido)$/.test(flat)) {
+    return { kind: "volume", label: "Silenciar el sonido", run: () => desktop.setVolume("mute") };
+  }
+  if (/^(sube|subir|aumenta|aumentar|mas) (el )?(volumen|sonido)$/.test(flat) || flat === "volumen +" || flat === "volumen arriba") {
+    return { kind: "volume", label: "Subir el volumen", run: () => desktop.setVolume("up") };
+  }
+  if (/^(baja|bajar|reduce|reducir|menos) (el )?(volumen|sonido)$/.test(flat) || flat === "volumen -" || flat === "volumen abajo") {
+    return { kind: "volume", label: "Bajar el volumen", run: () => desktop.setVolume("down") };
+  }
+  if (/^(haz|hazme|toma|tomar|saca|sacar)?\s*(una\s+)?(captura|pantallazo)( de pantalla)?$/.test(flat)) {
+    return {
+      kind: "capture",
+      label: "Hacer una captura de pantalla",
+      run: async () => {
+        const result = await desktop.captureScreen("full");
+        if (!result?.ok) return { ok: false, error: result?.error || "No se pudo capturar la pantalla." };
+        await addIncomingFiles([{ name: result.name || "captura.png", mimeType: result.mimeType || "image/png", data: result.data }]);
+        return { ok: true };
+      },
+    };
+  }
+  if ((m = text.match(/^(?:ejecuta|ejecutar|comando)\s+(.+)$/i))) {
+    const command = m[1].trim();
+    if (command.length >= 2) {
+      return {
+        kind: "commands",
+        label: `Ejecutar «${command.slice(0, 80)}»`,
+        run: () => desktop.runCommand({ command, label: command }),
+      };
+    }
+  }
+  return null;
+}
+
+async function runSystemAction(action, text) {
+  openPanel("chat");
+  if (activeView !== "chat") setView("chat");
+  emit("zoraq:send-message", { message: text, config: getConfig() });
+  conversation.push({ role: "user", text });
+  addMsgEl("user", text);
+  input.value = "";
+  autosize();
+
+  const reply = (value) => {
+    conversation.push({ role: "assistant", text: value });
+    addMsgEl("assistant", value);
+    saveHistory();
+    setStatus(liveMode ? "En vivo" : "Listo");
+    scrollToBottom();
+    return value;
+  };
+
+  const perm = PERM_KEYS.find((p) => p.id === action.kind);
+  if (!perm || !cfg[perm.field]) {
+    showStatus("Acción desactivada en Ajustes.", 3500);
+    return reply(`La acción «${action.label}» está desactivada. Actívala en Ajustes → Acciones del sistema; siempre pedirá confirmación.`);
+  }
+
+  const ok = await askConfirm(
+    `¿${action.label}?`,
+    "Esta acción del sistema se ejecuta una sola vez y solo si la confirmas ahora.",
+    "Permitir",
+  );
+  if (!ok) return reply("Acción cancelada.");
+
+  try {
+    setStatus("Ejecutando…");
+    const result = await action.run();
+    if (result && result.ok === false) {
+      if (result.cancelled) return reply("Acción cancelada.");
+      return reply(`No se pudo completar: ${result.error || "error desconocido"}.`);
+    }
+    if (action.kind === "apps") return reply(`Listo: he abierto ${result?.name || "la aplicación"}.`);
+    if (action.kind === "volume") return reply("Volumen cambiado.");
+    if (action.kind === "capture") return reply("Captura lista y adjunta al mensaje. Escribe qué quieres que haga con ella.");
+    if (action.kind === "commands") {
+      const out = String(result?.output || "").trim();
+      return reply(out ? `Comando ejecutado. Salida:\n${out.slice(0, 1500)}` : "Comando ejecutado.");
+    }
+    return reply("Hecho.");
+  } catch (error) {
+    logError("sistema", error);
+    return reply(`No se pudo completar: ${error?.message || "error desconocido"}.`);
+  }
+}
+
+/* ---------------- Ventanas emergentes ---------------- */
+
+function askConfirm(title, detail, okLabel = "Permitir") {
+  return new Promise((resolve) => {
+    $("z-confirm-title").textContent = title;
+    $("z-confirm-detail").textContent = detail;
+    $("z-confirm-ok").textContent = okLabel;
+    confirmResolve = resolve;
+    $("z-confirm").hidden = false;
+    setTimeout(() => $("z-confirm-cancel").focus(), 30);
+  });
+}
+
+function resolveConfirm(value) {
+  $("z-confirm").hidden = true;
+  const resolve = confirmResolve;
+  confirmResolve = null;
+  if (resolve) resolve(!!value);
+}
+
+function closeTopOverlay() {
+  if (!$("z-confirm").hidden) {
+    resolveConfirm(false);
+    return true;
+  }
+  if (!$("z-shortcuts").hidden) {
+    $("z-shortcuts").hidden = true;
+    return true;
+  }
+  return false;
+}
+
+function toggleShortcuts(force) {
+  const el = $("z-shortcuts");
+  const show = typeof force === "boolean" ? force : el.hidden;
+  if (show && !panel.classList.contains("open")) openPanel("chat");
+  el.hidden = !show;
+}
+
+/* ---------------- Búsqueda en el historial local ---------------- */
+
+function applyHistorySearch() {
+  const query = ($("z-history-search")?.value || "").trim().toLowerCase();
+  const els = Array.from(messages.querySelectorAll(".z-msg"));
+  const countEl = $("z-search-count");
+  if (!query) {
+    els.forEach((el) => { el.style.display = ""; });
+    if (countEl) countEl.textContent = "";
+    return;
+  }
+  let matches = 0;
+  els.forEach((el) => {
+    const hit = el.textContent.toLowerCase().includes(query);
+    el.style.display = hit ? "" : "none";
+    if (hit) matches += 1;
+  });
+  if (countEl) countEl.textContent = els.length ? `${matches} de ${els.length}` : "Sin mensajes";
+}
+
+function openHistorySearch() {
+  openPanel("chat");
+  if (activeView !== "chat") setView("chat");
+  $("z-search-row").hidden = false;
+  $("z-search-btn").classList.add("active");
+  const searchInput = $("z-history-search");
+  searchInput.focus();
+  searchInput.select();
+  applyHistorySearch();
+}
+
+function closeHistorySearch() {
+  const row = $("z-search-row");
+  if (!row) return;
+  row.hidden = true;
+  $("z-search-btn").classList.remove("active");
+  const searchInput = $("z-history-search");
+  if (searchInput) searchInput.value = "";
+  applyHistorySearch();
+}
+
+/* ---------------- Exportar, importar y diagnóstico ---------------- */
+
+function setSupportStatus(text) {
+  const el = $("z-support-status");
+  if (el) el.textContent = text;
+}
+
+function buildExportObject() {
+  return {
+    app: "Zoraq",
+    type: "zoraq-config",
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    config: {
+      mode: cfg.mode === "light" ? "light" : "dark",
+      accent: cfg.accent,
+      accentColor: cfg.accentColor,
+      chatBg: cfg.chatBg,
+      assistantColor: cfg.assistantColor,
+      userColor: cfg.userColor,
+      autoTts: !!cfg.autoTts,
+      saveHistory: !!cfg.saveHistory,
+      autoHideDock: !!cfg.autoHideDock,
+      promptPreset: cfg.promptPreset,
+      systemPrompt: cfg.systemPrompt,
+      permApps: !!cfg.permApps,
+      permVolume: !!cfg.permVolume,
+      permCapture: !!cfg.permCapture,
+      permCommands: !!cfg.permCommands,
+    },
+    provider: {
+      id: cfg.provider,
+      model: cfg.model,
+      endpoint: cfg.endpoint,
+      lang: cfg.lang,
+      tone: cfg.tone,
+      temperature: cfg.temperature,
+    },
+  };
+}
+
+async function exportConfig() {
+  const payload = JSON.stringify(buildExportObject(), null, 2);
+  const stamp = new Date().toISOString().slice(0, 10);
+  const name = `zoraq-config-${stamp}.json`;
+  if (desktop?.saveFile) {
+    try {
+      const result = await desktop.saveFile({
+        name,
+        content: payload,
+        filters: [{ name: "JSON", extensions: ["json"] }],
+      });
+      if (result?.ok) setSupportStatus("Configuración exportada ✓ · sin API Keys");
+      else if (result?.cancelled) setSupportStatus("Exportación cancelada.");
+      else setSupportStatus("No se pudo exportar la configuración.");
+    } catch (error) {
+      logError("exportar", error);
+      setSupportStatus("No se pudo exportar la configuración.");
+    }
+    return;
+  }
+  try {
+    const blob = new Blob([payload], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setSupportStatus("Configuración exportada ✓ · sin API Keys");
+  } catch {
+    setSupportStatus("No se pudo exportar la configuración.");
+  }
+}
+
+function sanitizeImportedConfig(raw) {
+  const data = raw?.config && typeof raw.config === "object" ? raw.config : raw;
+  const prov = raw?.provider && typeof raw.provider === "object" ? raw.provider : {};
+  if (!data || typeof data !== "object") throw new Error("archivo no válido");
+  const next = { ...cfg };
+  if (data.mode === "light" || data.mode === "dark") next.mode = data.mode;
+  if (typeof data.accent === "string" && (ACCENTS[data.accent] || data.accent === "custom")) next.accent = data.accent;
+  if (isValidHex(data.accentColor)) next.accentColor = data.accentColor.toLowerCase();
+  for (const key of ["chatBg", "assistantColor", "userColor"]) {
+    if (data[key] === "") next[key] = "";
+    else if (isValidHex(data[key])) next[key] = data[key].toLowerCase();
+  }
+  for (const key of ["autoTts", "saveHistory", "autoHideDock", "permApps", "permVolume", "permCapture", "permCommands"]) {
+    if (typeof data[key] === "boolean") next[key] = data[key];
+  }
+  if (PROMPT_PRESET_KEYS.includes(data.promptPreset)) next.promptPreset = data.promptPreset;
+  if (typeof data.systemPrompt === "string" && data.systemPrompt.trim()) next.systemPrompt = data.systemPrompt.slice(0, 4000);
+  next.provider = PROVIDERS[prov.id] ? prov.id : next.provider;
+  if (typeof prov.model === "string") next.model = prov.model.slice(0, 120).trim();
+  if (typeof prov.endpoint === "string" && /^https?:\/\//i.test(prov.endpoint.trim())) next.endpoint = prov.endpoint.trim().slice(0, 300);
+  next.lang = normalizeLang(prov.lang);
+  if (["directo", "tecnico", "creativo", "conciso"].includes(prov.tone)) next.tone = prov.tone;
+  next.temperature = clampTemp(prov.temperature ?? next.temperature);
+  return next;
+}
+
+async function importConfigFile(file) {
+  try {
+    const raw = JSON.parse(await file.text());
+    if (raw?.type && raw.type !== "zoraq-config") throw new Error("no es un archivo de configuración de Zoraq");
+    const next = sanitizeImportedConfig(raw);
+    const imported = {
+      provider: next.provider,
+      model: next.model,
+      endpoint: next.endpoint,
+      lang: next.lang,
+      tone: next.tone,
+      temperature: next.temperature,
+    };
+    cfg = next;
+    // La API Key nunca se importa: se conserva la guardada cifrada para ese proveedor.
+    applyProviderToCfg(cfg.provider);
+    cfg.model = imported.model;
+    cfg.endpoint = imported.endpoint || PROVIDERS[cfg.provider].endpoint;
+    cfg.lang = imported.lang;
+    cfg.tone = imported.tone;
+    cfg.temperature = imported.temperature;
+    cfg.onboarded = true;
+    saveCfg();
+    applyTheme();
+    paintAppearanceControls();
+    paintProviderFields();
+    desktop?.setDockAutoHide?.(!!cfg.autoHideDock);
+    await saveSettings();
+    setSupportStatus("Configuración importada ✓ · tus API Keys no cambian");
+  } catch (error) {
+    logError("importar", error);
+    setSupportStatus(`No se pudo importar: ${error?.message || "archivo no válido"}.`);
+  }
+}
+
+async function copyDiagnostics() {
+  let version = "desconocida";
+  let os = desktop?.platform || "desconocido";
+  let arch = "";
+  if (desktop?.appVersion) {
+    try {
+      const info = await desktop.appVersion();
+      if (info?.ok) {
+        version = info.version || version;
+        os = info.platform || os;
+        arch = info.arch || "";
+      }
+    } catch {
+      /* sin versión */
+    }
+  }
+  const active = activePermissions().map((p) => p.label.toLowerCase());
+  const model = cfg.model || PROVIDERS[cfg.provider]?.model || "por defecto";
+  const customEndpoint = !!cfg.endpoint && cfg.endpoint !== (PROVIDERS[cfg.provider]?.endpoint || "");
+  const keyState = cfg.provider === "ollama" ? "no necesaria" : (cfg.apiKey ? "configurada" : "no configurada");
+  const report = [
+    "Zoraq · informe de diagnóstico",
+    `Versión: ${version}`,
+    `Sistema: ${os}${arch ? ` (${arch})` : ""}`,
+    `Proveedor: ${cfg.provider}`,
+    `Modelo: ${model}`,
+    `API Key: ${keyState}`,
+    `Endpoint propio: ${customEndpoint ? "sí" : "no"}`,
+    `Última prueba de conexión: ${lastTestInfo.label}`,
+    `Interfaz: ${cfg.mode} · acento ${cfg.accent}`,
+    `Personalidad: ${cfg.promptPreset}`,
+    `Acciones activas: ${active.length ? active.join(", ") : "ninguna"}`,
+    `Mensajes en el historial actual: ${conversation.filter((m) => m.text).length}`,
+  ].join("\n");
+  try {
+    if (desktop?.writeClipboard) await desktop.writeClipboard(report);
+    else await navigator.clipboard.writeText(report);
+    setSupportStatus("Diagnóstico copiado ✓ · sin claves ni rutas");
+  } catch {
+    setSupportStatus("No se pudo copiar el diagnóstico.");
+  }
 }
 
 /* ---------------- Apariencia: controles ---------------- */
@@ -533,6 +1370,7 @@ function addMsgEl(role, text) {
   div.className = `z-msg ${role}`;
   div.textContent = text;
   messages.appendChild(div);
+  if (!$("z-search-row")?.hidden) applyHistorySearch();
   scrollToBottom();
   return div;
 }
@@ -1247,12 +2085,31 @@ function finishReasonMessage(reason) {
 
 async function sendMessage(textOverride, options = {}) {
   if (streaming) return "";
+  if ($("zo-overlay")?.classList.contains("open")) {
+    showStatus("Completa o pulsa Omitir en la configuración inicial.", 4000);
+    return "";
+  }
   const text = String(textOverride ?? input.value).trim();
   if (!text && pendingFiles.length === 0) return "";
 
+  if (!options.fromLive && desktop && pendingFiles.length === 0) {
+    const action = parseSystemAction(text);
+    if (action) return runSystemAction(action, text);
+  }
+
   if (providerNeedsKey() && !cfg.apiKey) {
-    showStatus("Añade tu clave de API en Ajustes.", 4500);
-    if (!options.fromLive) openPanel("settings");
+    showStatus("Conecta una IA para empezar.", 4500);
+    if (!options.fromLive) {
+      openPanel("chat");
+      if (activeView !== "chat") setView("chat");
+      paintNoKeyCard();
+      const card = $("z-nokey-card");
+      if (card) {
+        card.classList.remove("attention");
+        void card.offsetWidth;
+        card.classList.add("attention");
+      }
+    }
     return "";
   }
 
@@ -1307,7 +2164,7 @@ async function sendMessage(textOverride, options = {}) {
   const payload = {
     apiKey: cfg.apiKey,
     model: cfg.model || PROVIDERS[cfg.provider]?.model || "gemini-3.5-flash-lite",
-    system: `${SYSTEM_PROMPT}${TONE_RULES[cfg.tone] || ""}`,
+    system: `${cfg.systemPrompt || PROMPT_PRESETS.identidad}${TONE_RULES[cfg.tone] || ""}`,
     temperature: cfg.temperature,
     endpoint: cfg.endpoint || "",
     provider: cfg.provider || "gemini",
@@ -1363,6 +2220,7 @@ async function sendMessage(textOverride, options = {}) {
 
 function newChat() {
   if (liveMode) setView("chat");
+  closeHistorySearch();
   conversation = [];
   messages.innerHTML = "";
   typing.classList.remove("show");
@@ -1392,6 +2250,12 @@ function readFieldsIntoConfig() {
   cfg.autoTts = fields.tts.checked;
   cfg.saveHistory = fields.history.checked;
   cfg.autoHideDock = fields.autohide.checked;
+  cfg.promptPreset = PROMPT_PRESET_KEYS.includes(fields.promptPreset.value) ? fields.promptPreset.value : "identidad";
+  cfg.systemPrompt = fields.systemPrompt.value.trim() || PROMPT_PRESETS.identidad;
+  cfg.permApps = fields.permApps.checked;
+  cfg.permVolume = fields.permVolume.checked;
+  cfg.permCapture = fields.permCapture.checked;
+  cfg.permCommands = fields.permCommands.checked;
 }
 
 async function saveSettings() {
@@ -1446,7 +2310,7 @@ async function saveSettings() {
 }
 
 async function resetSettings() {
-  cfg = { ...DEFAULTS };
+  cfg = { ...DEFAULTS, onboarded: true };
   providerStore = freshProviderStore();
   saveCfg();
   if (desktop?.providersSave) {
@@ -1473,6 +2337,8 @@ async function resetSettings() {
   applyTheme();
   paintAppearanceControls();
   paintProviderFields();
+  closeHistorySearch();
+  setSupportStatus("");
   savedText.textContent = "Restablecido";
   emit("zoraq:config-updated", { config: getConfig() });
 }
@@ -1536,6 +2402,7 @@ window.Zoraq = {
   setTyping: (on) => typing.classList.toggle("show", !!on),
   setLiveText: (text) => updateLiveText(String(text ?? "")),
   getConfig,
+  exportData: () => buildExportObject(),
   reply: (text) => {
     typing.classList.remove("show");
     const value = String(text ?? "");
@@ -1666,6 +2533,7 @@ $("z-test").addEventListener("click", async () => {
   readFieldsIntoConfig();
   if (providerNeedsKey() && !cfg.apiKey) {
     resultEl.textContent = "Falta la clave de API.";
+    lastTestInfo = { ok: false, label: "falta la clave de API" };
     return;
   }
   resultEl.textContent = "Probando…";
@@ -1674,11 +2542,141 @@ $("z-test").addEventListener("click", async () => {
     if (result?.ok) {
       const count = Array.isArray(result.models) ? result.models.length : 0;
       resultEl.textContent = count ? `✓ Conectado · ${count} modelos` : "✓ Conectado";
+      lastTestInfo = { ok: true, label: count ? `correcta (${count} modelos)` : "correcta" };
     } else {
       resultEl.textContent = `✕ ${friendlyError(result?.error || "Error de conexión.")}`;
+      lastTestInfo = { ok: false, label: "con error" };
     }
   } catch (error) {
     resultEl.textContent = `✕ ${friendlyError(error?.message || "Error de conexión.")}`;
+    lastTestInfo = { ok: false, label: "con error" };
+  }
+});
+
+/* ---------------- Eventos: personalidad, permisos, búsqueda y soporte ---------------- */
+
+fields.promptPreset.addEventListener("change", () => applyPromptPreset(fields.promptPreset.value));
+
+fields.systemPrompt.addEventListener("input", () => {
+  cfg.promptPreset = "propio";
+  fields.promptPreset.value = "propio";
+  cfg.systemPrompt = fields.systemPrompt.value;
+  const state = $("z-prompt-state");
+  if (state) state.textContent = "Personalizada";
+  saveCfg();
+});
+
+const PERM_INPUTS = [
+  ["z-perm-apps", "permApps"],
+  ["z-perm-volume", "permVolume"],
+  ["z-perm-capture", "permCapture"],
+  ["z-perm-commands", "permCommands"],
+];
+PERM_INPUTS.forEach(([id, field]) => {
+  $(id).addEventListener("change", (event) => {
+    cfg[field] = event.target.checked;
+    saveCfg();
+    paintPermissions();
+    emit("zoraq:config-updated", { config: getConfig() });
+  });
+});
+
+$("z-nokey-settings").addEventListener("click", () => {
+  openPanel("settings");
+  setTimeout(() => fields.apiKey.focus(), 80);
+});
+
+$("z-nokey-ollama").addEventListener("click", async () => {
+  applyProviderToCfg("ollama");
+  cfg.provider = "ollama";
+  cfg.apiKey = "";
+  paintProviderFields();
+  await saveSettings();
+  showStatus("Ollama seleccionado · sin clave", 3500);
+  input.focus();
+});
+
+$("z-nokey-example").addEventListener("click", () => {
+  openPanel("chat");
+  if (activeView !== "chat") setView("chat");
+  input.value = EXAMPLE_PROMPT;
+  autosize();
+  input.focus();
+  input.setSelectionRange(input.value.length, input.value.length);
+});
+
+$("z-search-btn").addEventListener("click", () => {
+  if ($("z-search-row").hidden) openHistorySearch();
+  else closeHistorySearch();
+});
+$("z-search-close").addEventListener("click", closeHistorySearch);
+$("z-history-search").addEventListener("input", applyHistorySearch);
+$("z-history-search").addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    event.stopPropagation();
+    closeHistorySearch();
+  }
+});
+
+$("z-shortcuts-btn").addEventListener("click", () => toggleShortcuts());
+$("z-shorts-close").addEventListener("click", () => { $("z-shortcuts").hidden = true; });
+
+bindOnboardingEvents();
+$("z-open-onboarding").addEventListener("click", openOnboarding);
+
+$("z-confirm-cancel").addEventListener("click", () => resolveConfirm(false));
+$("z-confirm-ok").addEventListener("click", () => resolveConfirm(true));
+
+$("z-export").addEventListener("click", exportConfig);
+$("z-import").addEventListener("click", () => $("z-import-file").click());
+$("z-import-file").addEventListener("change", async (event) => {
+  const file = event.target.files?.[0];
+  event.target.value = "";
+  if (file) await importConfigFile(file);
+});
+$("z-diagnostics").addEventListener("click", copyDiagnostics);
+
+document.addEventListener("keydown", (event) => {
+  if ($("zo-overlay")?.classList.contains("open")) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      finishOnboarding(true);
+    }
+    return;
+  }
+  const mod = event.ctrlKey || event.metaKey;
+  const key = String(event.key || "").toLowerCase();
+  if (event.key === "Escape") {
+    if (closeTopOverlay()) {
+      event.preventDefault();
+    } else if (!$("z-search-row").hidden && (document.activeElement === $("z-history-search") || activeView === "chat")) {
+      if (document.activeElement === $("z-history-search")) {
+        closeHistorySearch();
+        event.preventDefault();
+      }
+    }
+    return;
+  }
+  if (mod && key === "k") {
+    event.preventDefault();
+    toggleShortcuts();
+    return;
+  }
+  if (mod && !event.shiftKey && key === "f") {
+    event.preventDefault();
+    openHistorySearch();
+    return;
+  }
+  if (mod && event.shiftKey && key === "n") {
+    event.preventDefault();
+    newChat();
+    return;
+  }
+  if (mod && ["1", "2", "3"].includes(event.key)) {
+    event.preventDefault();
+    const view = ["chat", "live", "settings"][Number(event.key) - 1];
+    if (!panel.classList.contains("open")) openPanel(view);
+    else setView(view);
   }
 });
 
@@ -1793,6 +2791,17 @@ async function init() {
     } catch (error) {
       logError("app", error);
     }
+  }
+
+  // Asistente inicial: se abre automáticamente si aún no se completó.
+  if (isOnboarded()) {
+    try {
+      Promise.resolve(desktop?.onboardingComplete?.({ skipped: true, synced: true })).catch(() => {});
+    } catch {
+      /* sin puente */
+    }
+  } else {
+    openOnboarding();
   }
 }
 

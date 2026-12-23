@@ -27,6 +27,8 @@ const secureStore = require("./secure-store.cjs");
 const updater = require("./updater.cjs");
 
 const RENDERER_DIR = path.join(__dirname, "..", "renderer");
+// La ventana mide 24 px más que el contenido (660 px) y el CSS deja 16 px arriba
+// y ~20 px abajo: así ningún borde ni sombra interior toca el límite de la ventana.
 const WIDGET = { width: 704, height: 84 };
 const CHAT = { width: 704, height: 524 };
 
@@ -65,17 +67,46 @@ const APPEARANCE_FILE = () => path.join(app.getPath("userData"), "appearance.jso
 let appearance = { iconDataUrl: null, vars: null, theme: "dark" };
 let appearanceIcon = null;
 
+// Solo se guardan colores. Las sombras, radios o filtros que dejaron versiones
+// antiguas en appearance.json podían pintar un halo alrededor de la ventana
+// transparente, así que se descartan al cargar y al guardar.
+const APPEARANCE_VAR_KEYS = new Set([
+  "--accent",
+  "--accent-hover",
+  "--accent-soft",
+  "--accent-glow",
+  "--bg",
+  "--bg-solid",
+  "--bg-surface",
+  "--bg-hover",
+  "--border",
+  "--border-strong",
+  "--text",
+  "--text-muted",
+  "--assistant-bubble",
+  "--assistant-text",
+  "--user-bubble",
+  "--user-text",
+  "--accent-rgb",
+]);
+
+function cleanAppearanceVars(raw) {
+  const vars = {};
+  if (!raw || typeof raw !== "object") return vars;
+  for (const [name, value] of Object.entries(raw)) {
+    if (!APPEARANCE_VAR_KEYS.has(name) || typeof value !== "string" || value.length >= 300) continue;
+    vars[name] = value;
+  }
+  return vars;
+}
+
 function loadAppearance() {
   try {
     const raw = JSON.parse(fs.readFileSync(APPEARANCE_FILE(), "utf8"));
     if (!raw || typeof raw !== "object") return;
     appearance.theme = raw.theme === "light" ? "light" : "dark";
     if (raw.vars && typeof raw.vars === "object") {
-      const vars = {};
-      for (const [name, value] of Object.entries(raw.vars)) {
-        if (/^--[a-z0-9-]+$/i.test(name) && typeof value === "string" && value.length < 300) vars[name] = value;
-      }
-      appearance.vars = vars;
+      appearance.vars = cleanAppearanceVars(raw.vars);
     }
     if (typeof raw.iconDataUrl === "string" && raw.iconDataUrl.startsWith("data:image/") && raw.iconDataUrl.length < 2000000) {
       const img = nativeImage.createFromDataURL(raw.iconDataUrl);
@@ -182,6 +213,10 @@ function createWidget() {
     transparent: true,
     backgroundColor: "#00000000",
     hasShadow: false,
+    roundedCorners: false,
+    // Windows: sin WS_THICKFRAME no hay borde, sombra ni marco nativo que se
+    // recorte alrededor de la ventana transparente (hasShadow no basta allí).
+    thickFrame: false,
     resizable: false,
     maximizable: false,
     minimizable: false,
@@ -257,7 +292,12 @@ function openChat(action) {
     transparent: true,
     backgroundColor: "#00000000",
     hasShadow: false,
+    roundedCorners: false,
+    // Windows: sin WS_THICKFRAME no hay borde ni sombra nativa en la ventana.
+    thickFrame: false,
     resizable: true,
+    minWidth: 560,
+    minHeight: 420,
     maximizable: true,
     fullscreenable: false,
     skipTaskbar: false,
@@ -329,6 +369,19 @@ function closeChatSmooth() {
   fadeWindow(win, win.getOpacity(), 0, () => {
     if (!win.isDestroyed()) win.close();
   });
+}
+
+/* ---------------- Asistente inicial ---------------- */
+
+const ONBOARDING_FILE = () => path.join(app.getPath("userData"), "onboarding.json");
+
+function onboardingCompleted() {
+  try {
+    const data = JSON.parse(fs.readFileSync(ONBOARDING_FILE(), "utf8"));
+    return data?.completed === true;
+  } catch {
+    return false;
+  }
 }
 
 /* ---------------- Auto-ocultar el dock ---------------- */
@@ -963,6 +1016,8 @@ function sanitizeLog(value) {
     .replace(/\bAIza[0-9A-Za-z_-]{10,}\b/g, "AIza…[oculta]")
     .replace(/([?&]key=)[^&\s]+/gi, "$1[oculta]")
     .replace(/(x-goog-api-key["']?\s*[:=]\s*["']?)[^\s"',}]+/gi, "$1[oculta]")
+    .replace(/((?:api[_-]?key|apikey)["']?\s*[:=]\s*["']?)[^\s"',}]+/gi, "$1[oculta]")
+    .replace(/([?&](?:access_token|token)=)[^&\s]+/gi, "$1[oculta]")
     .replace(/\bsk-ant-[A-Za-z0-9_-]{8,}\b/g, "sk-ant…[oculta]")
     .replace(/\bsk-[A-Za-z0-9_-]{8,}\b/g, "sk…[oculta]")
     .replace(/(authorization["']?\s*[:=]\s*["']?)\s*bearer\s+[^\s"',}]+/gi, "$1Bearer [oculta]")
@@ -1030,11 +1085,7 @@ ipcMain.handle("appearance:save", (_event, data = {}) => {
     }
   }
   if (data.vars && typeof data.vars === "object") {
-    const vars = {};
-    for (const [name, value] of Object.entries(data.vars)) {
-      if (/^--[a-z0-9-]+$/i.test(name) && typeof value === "string" && value.length < 300) vars[name] = value;
-    }
-    appearance.vars = vars;
+    appearance.vars = cleanAppearanceVars(data.vars);
   }
   if (data.theme === "light" || data.theme === "dark") appearance.theme = data.theme;
   saveAppearance();
@@ -1542,6 +1593,8 @@ ipcMain.handle("screen:capture", async (_event, { mode } = {}) => {
           transparent: true,
           backgroundColor: "#00000000",
           hasShadow: false,
+          roundedCorners: false,
+          thickFrame: false,
           resizable: false,
           movable: false,
           skipTaskbar: true,
@@ -1995,6 +2048,21 @@ ipcMain.handle("app:login-item:get", () => {
   }
 });
 
+ipcMain.handle("onboarding:complete", (_event, data = {}) => {
+  try {
+    fs.mkdirSync(path.dirname(ONBOARDING_FILE()), { recursive: true });
+    fs.writeFileSync(
+      ONBOARDING_FILE(),
+      JSON.stringify({ completed: true, skipped: Boolean(data?.skipped), at: Date.now() }, null, 2),
+      "utf8",
+    );
+    return { ok: true };
+  } catch (error) {
+    logLine("onboarding", error?.message || "error");
+    return { ok: false };
+  }
+});
+
 ipcMain.handle("app:login-item:set", (_event, enabled) => {
   try {
     if (process.platform !== "win32") return { ok: false, error: "Solo en Windows." };
@@ -2072,6 +2140,10 @@ ipcMain.on("app:open-external", (_event, url) => {
 
 /* ---------------- Arranque ---------------- */
 
+// Linux necesita un compositor con visuales transparentes. No hay ningún
+// interruptor de GPU que rompa la transparencia en Windows.
+if (process.platform === "linux") app.commandLine.appendSwitch("enable-transparent-visuals");
+
 const single = app.requestSingleInstanceLock();
 if (!single) {
   app.quit();
@@ -2086,6 +2158,8 @@ if (!single) {
       allowPermissions();
       loadAppearance();
       createWidget();
+      // En el primer arranque se abre el chat para mostrar el asistente inicial.
+      if (!onboardingCompleted()) openChat();
       pruneVoiceTemp();
       scheduleAllReminders();
       registerShortcut("CommandOrControl+Shift+Space");
