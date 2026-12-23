@@ -6,6 +6,8 @@
 
 Oscuro suave · Azul cielo · Temas a tu gusto
 
+[Únete a la comunidad en Discord](https://discord.gg/X3aDcdk9c3)
+
 </div>
 
 <p align="center">
@@ -206,6 +208,12 @@ zoraq/
 - Los registros ocultan las claves antes de escribir `logs/zoraq.log`.
 
 Más información: [SECURITY.md](SECURITY.md).
+
+## Comunidad
+
+¿Tienes dudas, ideas o quieres compartir tu experiencia? Únete al servidor de Discord de Zoraq:
+
+> https://discord.gg/X3aDcdk9c3
 
 ## Contribuir
 
