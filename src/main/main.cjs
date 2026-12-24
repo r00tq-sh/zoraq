@@ -1212,10 +1212,39 @@ const APPS = [
 
 function startDetached(target) {
   return new Promise((resolve) => {
-    const child = spawn("cmd.exe", ["/c", "start", "", target], { windowsHide: true, detached: true });
-    child.on("error", (error) => resolve({ ok: false, error: error.message }));
-    child.on("spawn", () => resolve({ ok: true }));
-    child.unref();
+    const value = String(target || "").trim();
+    if (!value) {
+      resolve({ ok: false, error: "Falta la aplicación." });
+      return;
+    }
+    // 1) Rutas y accesos directos (.lnk): ShellExecute los abre directamente.
+    if (/^[a-zA-Z]:[\\/]/.test(value) || /^\\\\/.test(value) || path.isAbsolute(value)) {
+      shell
+        .openPath(value)
+        .then((problem) => resolve(problem ? { ok: false, error: problem } : { ok: true }))
+        .catch((error) => resolve({ ok: false, error: error?.message || String(error) }));
+      return;
+    }
+    // 2) Protocolos y URL (spotify:, ms-settings:, steam://): los abre Windows.
+    if (/^[a-z][a-z0-9+.-]*:(?!\\)/i.test(value)) {
+      shell
+        .openExternal(value)
+        .then(() => resolve({ ok: true }))
+        .catch((error) => resolve({ ok: false, error: error?.message || String(error) }));
+      return;
+    }
+    // 3) Nombres de programa (chrome, winword, notepad.exe): Start-Process usa
+    //    ShellExecute y resuelve las rutas de Windows. Sin consola y sin admin.
+    const quoted = `'${value.replace(/'/g, "''")}'`;
+    try {
+      const child = runPowerShell(["-Command", `Start-Process -FilePath ${quoted} -ErrorAction Stop`]);
+      child.on("error", (error) => resolve({ ok: false, error: error.message }));
+      child.on("exit", (code) =>
+        resolve(code === 0 ? { ok: true } : { ok: false, error: `No se pudo abrir «${value}».` }),
+      );
+    } catch (error) {
+      resolve({ ok: false, error: error?.message || "No se pudo abrir." });
+    }
   });
 }
 
@@ -1361,6 +1390,13 @@ const KNOWN_APP_TARGETS = {
   paint: "mspaint.exe",
   configuracion: "ms-settings:",
   ajustes: "ms-settings:",
+  settings: "ms-settings:",
+  calculator: "calc.exe",
+  notepad: "notepad.exe",
+  "file explorer": "explorer.exe",
+  "file manager": "explorer.exe",
+  "control panel": "control.exe",
+  browser: "msedge",
   cmd: "cmd.exe",
   terminal: "wt.exe",
   word: "winword",

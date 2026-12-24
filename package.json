@@ -1,7 +1,7 @@
 {
   "name": "zoraq",
   "productName": "Zoraq",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "Zoraq: asistente de IA multi-proveedor con voz, dock superior fijo, chat, modo Live y ajustes.",
   "author": "Zoraq contributors",

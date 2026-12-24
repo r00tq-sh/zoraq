@@ -877,37 +877,75 @@ function paintPermissions() {
   }
 }
 
-function parseSystemAction(raw) {
-  const text = String(raw || "").trim();
-  if (!text || text.length > 160) return null;
-  const flat = text
+// Verbos de «abrir app» en castellano, valencià, inglés, francés, portugués y alemán.
+const ACTION_VERBS =
+  "abre|abrir|abra|obri|obrir|open|launch|lancer|lance|lancez|ouvre|ouvrir|start|inicia|iniciar|inicie|arranca|arrancar|lanza|lanzar|starte|offne|oeffne";
+
+// Pasa a minúsculas sin acentos y quita cortesías: «por favor abre spotify»,
+// «¿puedes abrir spotify?», «can you open spotify please».
+function cleanActionText(raw) {
+  return String(raw || "")
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[¿?¡!.,]/g, "")
+    .replace(/[¿?¡!.,;:]/g, "")
     .replace(/\s+/g, " ")
+    .replace(/^(oye|hey|zoraq|por favor|please|si us plau|s'il te plait|bitte)\s+/i, "")
+    .replace(
+      /^(puedes|puede|podrias|me puedes|me podrias|can you|could you|would you|will you|can u|pls|please|peux tu|pouvez vous|kannst du|podes|pode)\s+/i,
+      "",
+    )
+    .replace(/\s+(por favor|please|si us plau|bitte|s'il te plait)$/i, "")
     .trim();
+}
+
+function parseSystemAction(raw) {
+  const text = String(raw || "").trim();
+  if (!text || text.length > 160) return null;
+  const flat = cleanActionText(text);
   let m;
-  if ((m = flat.match(/^(abre|abrir|lanza|lanzar|inicia|iniciar|arranca|arrancar)\s+(?:la\s+|el\s+)?(?:app\s+|aplicacion\s+)?([a-z0-9 ._+-]{2,40})$/))) {
-    const name = text
-      .replace(/^(abre|abrir|lanza|lanzar|inicia|iniciar|arranca|arrancar)\s+(la\s+|el\s+)?(app\s+|aplicación\s+)?/i, "")
-      .trim() || m[2];
+  if (
+    (m = flat.match(
+      new RegExp(
+        `^(?:${ACTION_VERBS})\\s+(?:la\\s+|el\\s+|the\\s+|le\\s+|l'\\s*)?(?:app\\s+|aplicacion\\s+|application\\s+|appli\\s+)?([a-z0-9 ._+-]{2,40})$`,
+      ),
+    ))
+  ) {
+    const name = m[1]
+      .trim()
+      .replace(/\s+(?:app|aplicacion|application)$/i, "")
+      .trim();
+    if (!name) return null;
     return {
       kind: "apps",
       label: `Abrir «${name}»`,
       run: () => desktop.openAppByName(name),
     };
   }
-  if (/^(silencia|silenciar|mute|quita el sonido)$/.test(flat)) {
+  if (/^(silencia|silenciar|mute|quita el sonido|volume off)$/.test(flat)) {
     return { kind: "volume", label: "Silenciar el sonido", run: () => desktop.setVolume("mute") };
   }
-  if (/^(sube|subir|aumenta|aumentar|mas) (el )?(volumen|sonido)$/.test(flat) || flat === "volumen +" || flat === "volumen arriba") {
+  if (
+    /^(sube|subir|aumenta|aumentar|mas|turn up|increase|raise) (el |the )?(volumen|sonido|volume|sound)$/.test(flat) ||
+    flat === "volumen +" ||
+    flat === "volumen arriba" ||
+    flat === "volume up"
+  ) {
     return { kind: "volume", label: "Subir el volumen", run: () => desktop.setVolume("up") };
   }
-  if (/^(baja|bajar|reduce|reducir|menos) (el )?(volumen|sonido)$/.test(flat) || flat === "volumen -" || flat === "volumen abajo") {
+  if (
+    /^(baja|bajar|reduce|reducir|menos|turn down|lower|decrease) (el |the )?(volumen|sonido|volume|sound)$/.test(flat) ||
+    flat === "volumen -" ||
+    flat === "volumen abajo" ||
+    flat === "volume down"
+  ) {
     return { kind: "volume", label: "Bajar el volumen", run: () => desktop.setVolume("down") };
   }
-  if (/^(haz|hazme|toma|tomar|saca|sacar)?\s*(una\s+)?(captura|pantallazo)( de pantalla)?$/.test(flat)) {
+  if (
+    /^(haz|hazme|toma|tomar|saca|sacar)?\s*(una\s+)?(captura|pantallazo|screenshot)( de pantalla| screen)?$/.test(flat) ||
+    flat === "take a screenshot" ||
+    flat === "take screenshot"
+  ) {
     return {
       kind: "capture",
       label: "Hacer una captura de pantalla",
@@ -919,7 +957,7 @@ function parseSystemAction(raw) {
       },
     };
   }
-  if ((m = text.match(/^(?:ejecuta|ejecutar|comando)\s+(.+)$/i))) {
+  if ((m = text.match(/^(?:ejecuta|ejecutar|comando|execute|run command|command)\s+(.+)$/i))) {
     const command = m[1].trim();
     if (command.length >= 2) {
       return {

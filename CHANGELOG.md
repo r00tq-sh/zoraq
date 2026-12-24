@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.2
+
+- Corregido: las órdenes para abrir aplicaciones se entienden también en inglés, valencià, francés, portugués y alemán (por ejemplo «open spotify»), y aceptan cortesías como «¿puedes abrir …?» o «… por favor».
+- Corregido: abrir aplicaciones usa el Shell de Windows (`shell.openPath` / `shell.openExternal` / `Start-Process`) en lugar de `cmd.exe`. Ya no depende de permisos de administrador.
+
 ## 1.0.1
 
 - Corregido: el **idioma de respuesta** elegido en Ajustes o en el asistente inicial ahora se aplica de verdad. Zoraq responde siempre en el idioma seleccionado, aunque el mensaje esté en otro idioma.
