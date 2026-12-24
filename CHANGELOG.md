@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.0 — primera versión pública estable
+
+- **Idioma mejorado**: el idioma de respuesta elegido en Ajustes o en el asistente inicial se aplica de verdad. Zoraq responde siempre en el idioma seleccionado (español, valencià, English, français, português o Deutsch), aunque el mensaje llegue en otro idioma.
+- **Órdenes del sistema en varios idiomas**: abrir aplicaciones, volumen, capturas y comandos se entienden en castellano, valencià, inglés, francés, portugués y alemán. Aceptan cortesías como «¿puedes abrir spotify?» o «can you open chrome please».
+- **Abrir aplicaciones arreglado**: ya no depende de `cmd.exe`. Usa el Shell de Windows (`shell.openPath`, `shell.openExternal` y `Start-Process`) y funciona sin permisos de administrador.
+- Incluye todo lo de la versión 1.0.0: interfaz minimalista, asistente inicial, personalidad, acciones del sistema con confirmación, multi-IA, Ollama, empaquetado para Windows y Linux y publicación automática.
+
 ## 1.0.2
 
 - Corregido: las órdenes para abrir aplicaciones se entienden también en inglés, valencià, francés, portugués y alemán (por ejemplo «open spotify»), y aceptan cortesías como «¿puedes abrir …?» o «… por favor».
