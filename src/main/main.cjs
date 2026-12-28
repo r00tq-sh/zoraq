@@ -25,6 +25,8 @@ const { spawn, execFile } = require("node:child_process");
 const providers = require("./providers/index.cjs");
 const secureStore = require("./secure-store.cjs");
 const updater = require("./updater.cjs");
+const assistant = require("./assistant.cjs");
+const google = require("./google.cjs");
 
 const RENDERER_DIR = path.join(__dirname, "..", "renderer");
 // La ventana mide 24 px más que el contenido (660 px) y el CSS deja 16 px arriba
@@ -1719,6 +1721,148 @@ ipcMain.handle("screen:capture", async (_event, { mode } = {}) => {
   }
 });
 
+/* ---------------- Asistente del equipo: pantalla, ratón y teclado ---------------- */
+
+// Captura para la IA: JPEG reducido (máximo 1280 px de ancho) y tamaño de la pantalla
+// en píxeles físicos para traducir las coordenadas que devuelve el modelo.
+ipcMain.handle("assistant:screenshot", async () => {
+  try {
+    const display = screen.getPrimaryDisplay();
+    const scale = display.scaleFactor || 1;
+    const width = Math.max(1, Math.round(display.bounds.width * scale));
+    const height = Math.max(1, Math.round(display.bounds.height * scale));
+    const sources = await desktopCapturer.getSources({
+      types: ["screen"],
+      thumbnailSize: { width, height },
+    });
+    if (!sources.length) return { ok: false, error: "No se encontró ninguna pantalla." };
+    let image = sources[0].thumbnail;
+    if (!image || image.isEmpty()) return { ok: false, error: "La captura salió vacía." };
+    const original = image.getSize();
+    if (original.width > 1280) image = image.resize({ width: 1280, quality: "good" });
+    const size = image.getSize();
+    const jpeg = image.toJPEG(72);
+    const cursor = screen.getCursorScreenPoint();
+    return {
+      ok: true,
+      data: jpeg.toString("base64"),
+      mimeType: "image/jpeg",
+      width: size.width,
+      height: size.height,
+      screenWidth: width,
+      screenHeight: height,
+      cursor: { x: Math.round(cursor.x * scale), y: Math.round(cursor.y * scale) },
+    };
+  } catch (error) {
+    logLine("pantalla", error?.message || "error");
+    return { ok: false, error: "No se pudo capturar la pantalla." };
+  }
+});
+
+// Una acción de ratón o teclado. Las coordenadas llegan en píxeles de la última captura
+// y se pasan a píxeles físicos de la pantalla principal.
+ipcMain.handle("assistant:act", async (_event, params = {}) => {
+  const action = params?.action && typeof params.action === "object" ? params.action : null;
+  if (!action) return { ok: false, error: "Acción no válida." };
+  try {
+    const display = screen.getPrimaryDisplay();
+    const scale = display.scaleFactor || 1;
+    const screenW = Math.max(1, Math.round(display.bounds.width * scale));
+    const screenH = Math.max(1, Math.round(display.bounds.height * scale));
+    const imageW = Number(params?.image?.width) > 0 ? Number(params.image.width) : screenW;
+    const imageH = Number(params?.image?.height) > 0 ? Number(params.image.height) : screenH;
+    const scaleX = screenW / imageW;
+    const scaleY = screenH / imageH;
+    const type = String(action.accion || action.op || "").toLowerCase();
+    const scaled = { ...action, accion: type };
+    const coord = (value, factor, max) => {
+      const n = Number(value);
+      if (!Number.isFinite(n)) throw new Error("Faltan coordenadas.");
+      return Math.max(0, Math.min(max - 1, Math.round(n * factor)));
+    };
+    if (["mover", "clic", "scroll"].includes(type)) {
+      scaled.x = coord(action.x, scaleX, screenW);
+      scaled.y = coord(action.y, scaleY, screenH);
+    }
+    if (type === "arrastrar") {
+      scaled.x1 = coord(action.x1, scaleX, screenW);
+      scaled.y1 = coord(action.y1, scaleY, screenH);
+      scaled.x2 = coord(action.x2, scaleX, screenW);
+      scaled.y2 = coord(action.y2, scaleY, screenH);
+    }
+    // Al escribir se usa el portapapeles para pegar: se devuelve su texto al terminar.
+    const previousClipboard = type === "escribir" ? clipboard.readText() : null;
+    await assistant.runAction(scaled);
+    if (previousClipboard !== null) {
+      setTimeout(() => {
+        try {
+          clipboard.writeText(previousClipboard);
+        } catch {
+          /* sin portapapeles */
+        }
+      }, 500);
+    }
+    return { ok: true };
+  } catch (error) {
+    logLine("asistente", error?.message || "error");
+    return { ok: false, error: error?.message || "No se pudo hacer la acción." };
+  }
+});
+
+ipcMain.handle("web:search", async (_event, query) => assistant.searchWeb(query));
+ipcMain.handle("web:page", async (_event, url) => assistant.readPage(url));
+
+/* ---------------- Google Workspace: OAuth local y herramientas ---------------- */
+
+ipcMain.handle("google:status", async (_event, options = {}) =>
+  google.status(options?.enabled && typeof options.enabled === "object" ? options.enabled : {}),
+);
+
+ipcMain.handle("google:configure", async (_event, data = {}) => {
+  try {
+    return google.configure(data && typeof data === "object" ? data : {});
+  } catch (error) {
+    logLine("google", error?.message || "configurar");
+    return { ok: false, error: error?.message || "No se pudieron guardar las credenciales de Google." };
+  }
+});
+
+ipcMain.handle("google:import-credentials", async (_event, data) => {
+  try {
+    return google.importCredentials(data);
+  } catch (error) {
+    logLine("google", error?.message || "importar");
+    return { ok: false, error: error?.message || "No se pudo importar credentials.json." };
+  }
+});
+
+ipcMain.handle("google:connect", async (_event, options = {}) => {
+  try {
+    return await google.connect(options?.enabled && typeof options.enabled === "object" ? options.enabled : {});
+  } catch (error) {
+    logLine("google", error?.message || "conectar");
+    return { ok: false, error: error?.message || "No se pudo conectar con Google." };
+  }
+});
+
+ipcMain.handle("google:disconnect", async () => {
+  try {
+    return await google.disconnect();
+  } catch (error) {
+    logLine("google", error?.message || "desconectar");
+    return { ok: false, error: "No se pudo desconectar de Google." };
+  }
+});
+
+ipcMain.handle("assistant:google", async (_event, params = {}) => {
+  try {
+    return await assistant.runGoogleAction(params);
+  } catch (error) {
+    logLine("google", error?.message || "acción");
+    return { ok: false, error: error?.message || "No se pudo completar la acción de Google." };
+  }
+});
+
 /* ---------------- Leer .docx, .xlsx y código ---------------- */
 
 function readZip(buf) {
@@ -2152,6 +2296,13 @@ ipcMain.on("window:open-chat", (_event, action) => {
   openChat(action && (typeof action === "string" || typeof action === "object") ? action : undefined);
 });
 
+ipcMain.on("window:front", () => {
+  if (!chat || chat.isDestroyed()) return;
+  if (chat.isMinimized()) chat.restore();
+  chat.show();
+  chat.focus();
+});
+
 ipcMain.on("window:close-chat", () => {
   closeChatSmooth();
 });
@@ -2218,6 +2369,8 @@ if (!single) {
     for (const timer of reminderTimers.values()) clearTimeout(timer);
     reminderTimers.clear();
     stopSpeech();
+    assistant.stop();
+    google.stop();
     globalShortcut.unregisterAll();
   });
 

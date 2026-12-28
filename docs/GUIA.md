@@ -106,7 +106,7 @@ ollama list
 - El historial se guarda en local si está activado en Ajustes. Usa la lupa o `Ctrl/Cmd + F` para buscar dentro de la conversación.
 - El botón **+** de la cabecera crea una conversación nueva.
 - En **Ajustes → Personalidad de Zoraq** puedes elegir los presets **Código**, **Traducción**, **Resumen** o **Correo**, o escribir tus propias instrucciones.
-- **Atajos**: pulsa `Ctrl/Cmd + K` para ver el panel de atajos (`Enter` enviar, `Shift+Enter` nueva línea, `Ctrl/Cmd + Shift + N` nuevo chat, `Ctrl/Cmd + 1/2/3` cambiar de pestaña, `Esc` cerrar ventanas emergentes).
+- **Atajos**: pulsa `Ctrl/Cmd + K` para ver el panel de atajos (`Enter` enviar, `Shift+Enter` nueva línea, `Ctrl/Cmd + Shift + N` nuevo chat, `Ctrl/Cmd + 1/2` cambiar entre Chat y Live, `Esc` cerrar ventanas emergentes). Los Ajustes se abren con la rueda dentada del dock.
 
 ## 4.1 Acciones del sistema, permisos y soporte
 
@@ -115,6 +115,91 @@ ollama list
 - Cuando hay alguna activa, la cabecera muestra un indicador con el número de acciones activas.
 - **Datos y soporte** permite **exportar** e **importar configuración** (siempre sin API Keys), **copiar un diagnóstico** sanitizado y **abrir el asistente**.
 - La importación ignora cualquier clave que venga en el archivo y conserva la que ya tengas guardada cifrada.
+
+## 4.2 Asistente del equipo: pantalla, ratón e internet
+
+En **Ajustes → Asistente del equipo** puedes activar estas opciones (empiezan desactivadas):
+
+- **Ver mi pantalla**: Zoraq recibe una captura de la pantalla principal al empezar cada mensaje y después de cada paso, para saber dónde está cada cosa.
+- **Usar ratón y teclado**: Zoraq puede mover el ratón, hacer clic, arrastrar, usar la rueda, pulsar teclas y escribir texto.
+- **Buscar en internet**: Zoraq puede buscar en la web (DuckDuckGo), leer el texto de una página y abrir URLs en tu navegador. Con Gemini también puede usar la búsqueda de Google al responder.
+- **Pedir confirmación antes de actuar** (activado por defecto): antes de tocar el ratón, el teclado o abrir una URL, Zoraq muestra un aviso con lo que va a hacer y espera a que pulses **Permitir**. Desactívalo solo si te fía de la IA.
+
+Cómo se usa:
+
+1. Escribe o di en **Live** algo como «busca en internet el tiempo de mañana», «abre el bloc de notas y escribe mi lista de la compra» o «mira mi pantalla y explícame qué error sale».
+2. Si hace más de un paso, verás en el chat una línea con cada acción (⚙︎) y tu pantalla se vuelve a mirar después de cada paso.
+3. Para parar una tarea, pulsa **Esc** con el panel delante o el botón **Detener y volver al chat** si estás en modo Live.
+
+Límites y avisos:
+
+- Zoraq solo ve y controla la **pantalla principal** (el monitor con el escritorio principal).
+- El modelo debe entender imágenes: usa Gemini, ChatGPT (GPT-4o o superior), Claude o un modelo local con visión en Ollama. Si no, las capturas darán error.
+- En Windows usa PowerShell (ya viene en el sistema). En Linux, el control de ratón y teclado necesita `xdotool`: `sudo apt install xdotool`. En macOS solo funcionan la búsqueda y la lectura de páginas.
+- Cada tarea hace como máximo 6 pasos de acciones; si necesita más, pídeselo otra vez.
+- Mientras la IA decide, tu texto, tus archivos y las capturas se envían al proveedor de IA elegido, igual que en el chat normal. Las capturas se borran del historial al terminar cada turno.
+
+## 4.3 Google Workspace: Calendar, Gmail, Tasks, Drive, Docs y Contacts
+
+En **Ajustes → Integraciones → Google** puedes conectar Zoraq con tu cuenta de Google. Todos los interruptores empiezan desactivados y los permisos se piden a Google **solo para los que actives**.
+
+### Preparar Google Cloud Console (una sola vez)
+
+1. Entra en <https://console.cloud.google.com/> y crea un proyecto (por ejemplo `Zoraq`).
+2. En **APIs y servicios → Biblioteca**, activa estas APIs (busca el nombre exacto):
+   - **Google Calendar API**
+   - **Gmail API**
+   - **Google Tasks API**
+   - **Google Drive API**
+   - **Google Docs API**
+   - **Google Sheets API**
+   - **People API** (para Contacts)
+3. En **APIs y servicios → Pantalla de consentimiento de OAuth** (OAuth consent screen):
+   - Elige tipo **Externo** (External) si usas una cuenta personal de Gmail.
+   - Rellena el nombre de la aplicación, el correo de soporte y el correo del desarrollador.
+   - En **Usuarios de prueba** (Test users), pulsa **Añadir usuarios** y escribe tu propio correo de Gmail. Mientras la app esté en modo **Testing**, Google solo deja entrar a las cuentas de esa lista.
+   - Guarda. No hace falta publicar la app para usarla tú.
+4. En **APIs y servicios → Credenciales**, pulsa **Crear credenciales → ID de cliente de OAuth** y elige **Aplicación de escritorio** (Desktop app).
+5. Pulsa **Descargar JSON**. Ese archivo es tu `credentials.json`.
+
+### Conectar Zoraq
+
+1. En Zoraq abre **Ajustes → Integraciones → Google**.
+2. Pulsa **Importar credentials.json** y elige el archivo descargado, o escribe a mano el **Client ID** (y el **Client Secret** si tu cliente lo tiene).
+3. Activa solo los interruptores que quieras usar y pulsa **Conectar con Google**.
+4. Se abre el navegador. Inicia sesión con tu cuenta y acepta los permisos. Al terminar, la página avisa de que ya puedes cerrarla.
+5. Vuelve a Zoraq: verás **Conectado como tu-correo@gmail.com**.
+
+Si activas un interruptor nuevo estando conectado, vuelve a pulsar **Conectar con Google** para conceder el permiso nuevo (se añade al permiso que ya tenías).
+
+### Interruptores y permisos que pide cada uno
+
+| Interruptor | Permiso de Google | Acciones del asistente |
+| --- | --- | --- |
+| Leer calendario | `calendar.readonly` | `calendar_list_events` |
+| Crear y editar eventos | `calendar.events` | `calendar_create_event`, `calendar_update_event`, `calendar_delete_event` |
+| Leer correos | `gmail.readonly` | `gmail_search_emails`, `gmail_read_email` |
+| Redactar borradores y enviar correos | `gmail.compose`, `gmail.send` | `gmail_create_draft`, `gmail_send_email` |
+| Google Tasks (ver y crear tareas) | `tasks` | `tasks_list`, `tasks_create`, `tasks_complete` |
+| Google Drive (buscar y leer archivos) | `drive.readonly` | `drive_search_files`, `drive_read_file` |
+| Crear notas en Google Docs | `drive.file` | `docs_create_note` |
+| Buscar contactos (para autocompletar correos) | `contacts.readonly` | `contacts_search` |
+
+Las acciones de lectura se hacen directamente si el interruptor está activo. Las que crean, editan, envían o borran algo (incluidos borradores, tareas, eventos y notas) **siempre piden confirmación** antes de ejecutarse.
+
+### Seguridad y desconexión
+
+- El **access token** y el **refresh token** se guardan cifrados solo con `safeStorage` en `%APPDATA%\Zoraq\google.json` (Linux: `~/.config/Zoraq`, macOS: `~/Library/Application Support/Zoraq`). El Client Secret también se guarda cifrado.
+- Zoraq usa un servidor local temporal en `http://127.0.0.1:<puerto>` y PKCE para recibir la respuesta de Google. No hay ningún servidor externo intermedio.
+- **Desconectar** revoca el acceso en Google y borra los tokens del equipo. El Client ID se conserva para volver a conectar sin buscar el archivo.
+- El informe de diagnóstico solo indica si Google está conectado y qué interruptores están activos; nunca incluye tokens, correo ni contenido.
+- `credentials.json` y `google.json` están en `.gitignore` y `scripts/check.mjs` falla si encuentra credenciales o tokens en el repositorio.
+
+### Límites
+
+- `drive_read_file` lee Google Docs, hojas de cálculo (en CSV), presentaciones y archivos de texto. Un PDF se puede buscar, pero no extraer su texto.
+- Las respuestas y los correos se envían al proveedor de IA que tengas elegido en Ajustes.
+- El modelo debe devolver las acciones en JSON. Los modelos locales pequeños de Ollama pueden fallar al encadenar varias; con Gemini, ChatGPT o Claude funciona mejor.
 
 ## 5. Voz, Live y palmadas
 
@@ -142,7 +227,7 @@ Descarga el archivo de tu sistema y sustituye el anterior. Tus claves y ajustes 
   - Windows: `%APPDATA%\Zoraq`
   - Linux: `~/.config/Zoraq`
   - macOS: `~/Library/Application Support/Zoraq`
-- Las claves se cifran con el almacén del sistema cuando está disponible (`safeStorage`).
+- Las claves de IA y los tokens de Google se cifran con el almacén del sistema cuando está disponible (`safeStorage`).
 - Los registros están en `logs/zoraq.log` y las claves se ocultan antes de escribir. El diagnóstico copiado no incluye claves, URLs ni rutas del equipo.
 - La configuración exportada nunca incluye API Keys.
 - Con Ollama, las conversaciones no salen de tu equipo.

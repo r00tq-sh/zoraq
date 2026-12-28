@@ -39,6 +39,7 @@ contextBridge.exposeInMainWorld("asistenteDesktop", {
 
   openChat: (action) => ipcRenderer.send("window:open-chat", action),
   closeChat: () => ipcRenderer.send("window:close-chat"),
+  bringToFront: () => ipcRenderer.send("window:front"),
   toggleChat: () => ipcRenderer.send("window:toggle-chat"),
   quit: () => ipcRenderer.send("window:quit"),
   onCommand: (callback) => {
@@ -109,6 +110,20 @@ contextBridge.exposeInMainWorld("asistenteDesktop", {
   captureScreen: (mode) => ipcRenderer.invoke("screen:capture", { mode }),
   extractFile: (options) => ipcRenderer.invoke("files:extract", options),
   saveFile: (options) => ipcRenderer.invoke("files:save", options),
+
+  // Asistente del equipo: captura para la IA, ratón y teclado, e internet
+  assistantScreenshot: () => ipcRenderer.invoke("assistant:screenshot"),
+  assistantAct: (options) => ipcRenderer.invoke("assistant:act", options),
+  webSearch: (query) => ipcRenderer.invoke("web:search", query),
+  webPage: (url) => ipcRenderer.invoke("web:page", url),
+
+  // Google Workspace: OAuth local con tokens cifrados y herramientas
+  assistantGoogle: (options) => ipcRenderer.invoke("assistant:google", options),
+  googleStatus: (options) => ipcRenderer.invoke("google:status", options),
+  googleConfigure: (data) => ipcRenderer.invoke("google:configure", data),
+  googleImportCredentials: (data) => ipcRenderer.invoke("google:import-credentials", data),
+  googleConnect: (options) => ipcRenderer.invoke("google:connect", options),
+  googleDisconnect: () => ipcRenderer.invoke("google:disconnect"),
 
   // Registros y atajos
   writeLog: (scope, message) => ipcRenderer.invoke("log:write", { scope, message }),

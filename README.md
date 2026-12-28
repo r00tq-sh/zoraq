@@ -54,7 +54,7 @@ Guía detallada de instalación y uso: [docs/GUIA.md](docs/GUIA.md).
 ## Primeros pasos
 
 1. Abre Zoraq. Verás el dock en la parte superior central.
-2. Pulsa **Ajustes** en el dock o en la pestaña **Ajustes** y elige el **Proveedor de IA**.
+2. Pulsa la **rueda dentada** del dock para abrir **Ajustes** y elige el **Proveedor de IA**.
 3. Rellena su clave, modelo, URL base si hace falta, temperatura, tono e idioma. Pulsa **Probar conexión** y **Guardar**.
 4. Vuelve al **Chat** y escribe tu pregunta. También puedes usar **Live** para hablar, el micrófono para dictar o una palmada si está activada.
 
@@ -94,12 +94,17 @@ Con Ollama el chat funciona en local y no necesita clave. El modo Live y el dict
 - Modo Live con voz, dictado por micrófono y lectura de respuestas.
 - Palmadas configurables para abrir el dictado.
 - Atajo global `Ctrl+Shift+Space` para abrir el chat y atajo para enviar el texto seleccionado.
-- Interfaz minimalista: un dock flotante y un panel con tres pestañas (Chat, Live y Ajustes). Los botones tienen animaciones y brillo al pasar el ratón.
+- Interfaz minimalista: un dock flotante y un panel con dos pestañas (Chat y Live). Los Ajustes se abren con la rueda dentada del dock. Los botones tienen animaciones y brillo al pasar el ratón.
 - **Asistente inicial** automático en el primer arranque (aspecto, idioma, proveedor, prueba de conexión y opciones) y tarjeta guiada cuando falta la API Key, con acceso directo a Ajustes y a Ollama local. La API Key solo se guarda cifrada con `safeStorage`, nunca en `localStorage`.
 - Ajustes sencillos en una sola columna: apariencia, proveedor de IA, personalidad (presets Código, Traducción, Resumen y Correo), idioma, tono, temperatura, voz automática, historial, palmadas, dock, acciones del sistema y soporte.
 - Acciones del sistema (abrir aplicaciones, volumen, capturas y comandos) desactivadas por defecto: cada una pide confirmación y se muestra un indicador de las que están activas.
+- **Asistente del equipo** (en **Ajustes → Asistente del equipo**, desactivado por defecto): Zoraq puede ver tu pantalla, usar el ratón y el teclado, y buscar o leer páginas en internet cuando se lo pides, también hablando en modo Live. Cada tarea pide confirmación antes de actuar y puedes parar con Esc o con «Detener y volver al chat».
+  - Con Gemini también puede usar la búsqueda de Google al responder; con el resto de proveedores usa la búsqueda web propia de Zoraq (DuckDuckGo).
+  - Solo actúa en la pantalla principal. En Linux el control de ratón y teclado necesita `xdotool`; en macOS solo están disponibles la búsqueda y la lectura de páginas.
+  - En **Live** puedes hablar con naturalidad: Zoraq escucha, mira la pantalla, actúa y te cuenta lo que hace en voz alta.
+- **Google Workspace** (en **Ajustes → Integraciones → Google**, desactivado por defecto): conecta tu cuenta con OAuth 2.0 (servidor local temporal y PKCE) e importa `credentials.json` o escribe el Client ID. Los tokens se guardan cifrados con `safeStorage` y **Desconectar** revoca el acceso. Con interruptores independientes (todos desactivados al empezar) Zoraq puede usar Calendar, Gmail, Tasks, Google Drive/Docs/Sheets y Contacts desde el chat y desde Live, pidiendo confirmación en cada acción que crea, edita, envía o borra.
 - Exportar e importar configuración sin API Keys; búsqueda en el historial; panel de atajos con `Ctrl/Cmd + K`; informe de diagnóstico sanitizado para soporte.
-- Apariencia personalizable: colores de acento (Cielo, Carmesí, Esmeralda, Violeta, Ámbar y Rosa o uno propio), modo claro/oscuro, colores propios del fondo del chat y de las burbujas, e icono de la aplicación propio (PNG, JPG o WebP).
+- Apariencia personalizable: colores de acento (Cielo, Carmesí, Esmeralda, Violeta, Ámbar y Rosa), modo claro/oscuro e icono de la aplicación propio (PNG, JPG o WebP).
 - Multiplataforma: Windows (portable), Linux (AppImage, `.deb`, `.tar.gz`) y configuración lista para macOS.
 
 ## Actualizaciones

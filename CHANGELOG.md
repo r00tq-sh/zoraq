@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.0.0 — Asistente del equipo y Google Workspace
+
+- **Asistente del equipo** en Ajustes (desactivado por defecto): Zoraq puede mirar la pantalla principal, usar el ratón y el teclado (mover, clic, arrastrar, rueda, teclas y texto), y buscar o leer páginas en internet. Funciona también en modo Live, hablando.
+- Las acciones del asistente piden confirmación una vez por tarea (se puede desactivar) y se pueden parar con Esc o con «Detener y volver al chat» en Live.
+- La búsqueda de Google de Gemini se activa cuando «Buscar en internet» está activado; para los demás proveedores Zoraq busca en DuckDuckGo y lee las páginas por su cuenta.
+- Corregido: las imágenes adjuntas en el chat se envían como imagen también a ChatGPT/OpenAI, Claude y proveedores compatibles.
+- Apariencia más simple: el color de acento se elige solo entre los seis colores de Zoraq (Cielo, Carmesí, Esmeralda, Violeta, Ámbar y Rosa). Se quitaron el selector de color propio y los colores propios del fondo del chat y de las burbujas.
+- La pestaña **Ajustes** desaparece del panel: **Ajustes** se abre solo con la rueda dentada del dock. El panel queda con las pestañas **Chat** y **Live**.
+- **Google Workspace** en Ajustes → Integraciones → Google (desactivado por defecto): conexión OAuth 2.0 con Google mediante servidor local temporal y PKCE; los tokens se guardan cifrados solo con `safeStorage` y **Desconectar** revoca el acceso y los borra. Permisos incrementales según los interruptores activos: Calendar, Gmail, Tasks, Drive, Docs (notas) y Contacts. El asistente (Chat y Live) puede listar/crear/editar/borrar eventos, buscar/leer correos, crear borradores y enviar correos, ver/crear/completar tareas, buscar y leer archivos de Drive, crear notas en Google Docs y buscar contactos para resolver correos. Las acciones que crean, editan, envían o borran siempre piden confirmación. Se puede importar `credentials.json` o escribir el Client ID. El diagnóstico solo muestra si está conectado y qué interruptores están activos.
+
 ## 2.0.0 — primera versión pública estable
 
 - **Idioma mejorado**: el idioma de respuesta elegido en Ajustes o en el asistente inicial se aplica de verdad. Zoraq responde siempre en el idioma seleccionado (español, valencià, English, français, português o Deutsch), aunque el mensaje llegue en otro idioma.

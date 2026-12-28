@@ -44,9 +44,6 @@ const DEFAULTS = {
   mode: "dark",
   accent: "sky",
   accentColor: "#38bdf8",
-  chatBg: "",
-  assistantColor: "",
-  userColor: "",
   autoTts: false,
   saveHistory: true,
   autoHideDock: false,
@@ -58,6 +55,18 @@ const DEFAULTS = {
   permVolume: false,
   permCapture: false,
   permCommands: false,
+  assistScreen: false,
+  assistControl: false,
+  assistWeb: false,
+  assistConfirm: true,
+  googleCalRead: false,
+  googleCalWrite: false,
+  googleMailRead: false,
+  googleMailWrite: false,
+  googleTasks: false,
+  googleDrive: false,
+  googleDocs: false,
+  googleContacts: false,
 };
 
 const PROVIDERS = {
@@ -172,10 +181,12 @@ function loadCfg() {
     }
     const merged = { ...DEFAULTS, ...saved };
     if (merged.mode !== "light") merged.mode = "dark";
-    if (!isValidHex(merged.accentColor)) merged.accentColor = ACCENTS.sky.color;
-    for (const key of ["chatBg", "assistantColor", "userColor"]) {
-      if (merged[key] && !isValidHex(merged[key])) merged[key] = "";
-    }
+    if (!ACCENTS[merged.accent]) merged.accent = "sky";
+    merged.accentColor = ACCENTS[merged.accent].color;
+    // El color de acento propio y los colores del chat ya no se usan: se ignoran aunque sigan guardados.
+    delete merged.chatBg;
+    delete merged.assistantColor;
+    delete merged.userColor;
     if (typeof merged.appIcon !== "string" || (merged.appIcon && !merged.appIcon.startsWith("data:image/"))) {
       merged.appIcon = "";
     }
@@ -184,7 +195,28 @@ function loadCfg() {
       merged.systemPrompt = PROMPT_PRESETS.identidad;
     }
     if (merged.systemPrompt.length > 4000) merged.systemPrompt = merged.systemPrompt.slice(0, 4000);
-    for (const key of ["autoTts", "saveHistory", "autoHideDock", "onboarded", "permApps", "permVolume", "permCapture", "permCommands"]) {
+    for (const key of [
+      "autoTts",
+      "saveHistory",
+      "autoHideDock",
+      "onboarded",
+      "permApps",
+      "permVolume",
+      "permCapture",
+      "permCommands",
+      "assistScreen",
+      "assistControl",
+      "assistWeb",
+      "assistConfirm",
+      "googleCalRead",
+      "googleCalWrite",
+      "googleMailRead",
+      "googleMailWrite",
+      "googleTasks",
+      "googleDrive",
+      "googleDocs",
+      "googleContacts",
+    ]) {
       merged[key] = !!merged[key];
     }
     if (!PROVIDERS[merged.provider]) merged.provider = "gemini";
@@ -205,8 +237,7 @@ function saveCfg() {
 }
 
 function currentAccent() {
-  if (cfg.accent === "custom" && isValidHex(cfg.accentColor)) return cfg.accentColor;
-  return ACCENTS[cfg.accent]?.color || cfg.accentColor || ACCENTS.sky.color;
+  return ACCENTS[cfg.accent]?.color || ACCENTS.sky.color;
 }
 
 function defaultChatBg(accent) {
@@ -220,9 +251,9 @@ function defaultAssistantColor(accent) {
 function computeAppearanceVars() {
   const dark = cfg.mode !== "light";
   const accent = currentAccent();
-  const bg = cfg.chatBg || defaultChatBg(accent);
-  const surface = cfg.assistantColor || defaultAssistantColor(accent);
-  const user = cfg.userColor || accent;
+  const bg = defaultChatBg(accent);
+  const surface = defaultAssistantColor(accent);
+  const user = accent;
   const text = readableText(surface);
   const muted = mixHex(text, surface, 0.42);
   return {
@@ -309,6 +340,18 @@ const fields = {
   permVolume: $("z-perm-volume"),
   permCapture: $("z-perm-capture"),
   permCommands: $("z-perm-commands"),
+  assistScreen: $("z-assist-screen"),
+  assistControl: $("z-assist-control"),
+  assistWeb: $("z-assist-web"),
+  assistConfirm: $("z-assist-confirm"),
+  googleCalRead: $("z-google-cal-read"),
+  googleCalWrite: $("z-google-cal-write"),
+  googleMailRead: $("z-google-mail-read"),
+  googleMailWrite: $("z-google-mail-write"),
+  googleTasks: $("z-google-tasks"),
+  googleDrive: $("z-google-drive"),
+  googleDocs: $("z-google-docs"),
+  googleContacts: $("z-google-contacts"),
 };
 
 /* ---------------- Estado ---------------- */
@@ -328,6 +371,8 @@ let ttsDoneResolve = null;
 let statusToken = 0;
 let lastTestInfo = { ok: null, label: "sin probar" };
 let confirmResolve = null;
+let assistantAbort = false; // la persona detuvo la tarea del asistente
+let assistantImage = null; // tamaño de la última captura (coordenadas del asistente)
 
 /* ---------------- Utilidades ---------------- */
 
@@ -447,6 +492,18 @@ function paintProviderFields() {
   fields.tts.checked = !!cfg.autoTts;
   fields.history.checked = !!cfg.saveHistory;
   fields.autohide.checked = !!cfg.autoHideDock;
+  fields.assistScreen.checked = !!cfg.assistScreen;
+  fields.assistControl.checked = !!cfg.assistControl;
+  fields.assistWeb.checked = !!cfg.assistWeb;
+  fields.assistConfirm.checked = cfg.assistConfirm !== false;
+  fields.googleCalRead.checked = !!cfg.googleCalRead;
+  fields.googleCalWrite.checked = !!cfg.googleCalWrite;
+  fields.googleMailRead.checked = !!cfg.googleMailRead;
+  fields.googleMailWrite.checked = !!cfg.googleMailWrite;
+  fields.googleTasks.checked = !!cfg.googleTasks;
+  fields.googleDrive.checked = !!cfg.googleDrive;
+  fields.googleDocs.checked = !!cfg.googleDocs;
+  fields.googleContacts.checked = !!cfg.googleContacts;
   try {
     fields.claps.checked = (localStorage.getItem(CLAP_KEY) ?? "on") !== "off";
   } catch {
@@ -1119,9 +1176,6 @@ function buildExportObject() {
       mode: cfg.mode === "light" ? "light" : "dark",
       accent: cfg.accent,
       accentColor: cfg.accentColor,
-      chatBg: cfg.chatBg,
-      assistantColor: cfg.assistantColor,
-      userColor: cfg.userColor,
       autoTts: !!cfg.autoTts,
       saveHistory: !!cfg.saveHistory,
       autoHideDock: !!cfg.autoHideDock,
@@ -1131,6 +1185,18 @@ function buildExportObject() {
       permVolume: !!cfg.permVolume,
       permCapture: !!cfg.permCapture,
       permCommands: !!cfg.permCommands,
+      assistScreen: !!cfg.assistScreen,
+      assistControl: !!cfg.assistControl,
+      assistWeb: !!cfg.assistWeb,
+      assistConfirm: !!cfg.assistConfirm,
+      googleCalRead: !!cfg.googleCalRead,
+      googleCalWrite: !!cfg.googleCalWrite,
+      googleMailRead: !!cfg.googleMailRead,
+      googleMailWrite: !!cfg.googleMailWrite,
+      googleTasks: !!cfg.googleTasks,
+      googleDrive: !!cfg.googleDrive,
+      googleDocs: !!cfg.googleDocs,
+      googleContacts: !!cfg.googleContacts,
     },
     provider: {
       id: cfg.provider,
@@ -1183,13 +1249,9 @@ function sanitizeImportedConfig(raw) {
   if (!data || typeof data !== "object") throw new Error("archivo no válido");
   const next = { ...cfg };
   if (data.mode === "light" || data.mode === "dark") next.mode = data.mode;
-  if (typeof data.accent === "string" && (ACCENTS[data.accent] || data.accent === "custom")) next.accent = data.accent;
-  if (isValidHex(data.accentColor)) next.accentColor = data.accentColor.toLowerCase();
-  for (const key of ["chatBg", "assistantColor", "userColor"]) {
-    if (data[key] === "") next[key] = "";
-    else if (isValidHex(data[key])) next[key] = data[key].toLowerCase();
-  }
-  for (const key of ["autoTts", "saveHistory", "autoHideDock", "permApps", "permVolume", "permCapture", "permCommands"]) {
+  if (typeof data.accent === "string" && ACCENTS[data.accent]) next.accent = data.accent;
+  next.accentColor = ACCENTS[next.accent].color;
+  for (const key of ["autoTts", "saveHistory", "autoHideDock", "permApps", "permVolume", "permCapture", "permCommands", "assistScreen", "assistControl", "assistWeb", "assistConfirm", "googleCalRead", "googleCalWrite", "googleMailRead", "googleMailWrite", "googleTasks", "googleDrive", "googleDocs", "googleContacts"]) {
     if (typeof data[key] === "boolean") next[key] = data[key];
   }
   if (PROMPT_PRESET_KEYS.includes(data.promptPreset)) next.promptPreset = data.promptPreset;
@@ -1258,6 +1320,19 @@ async function copyDiagnostics() {
   const model = cfg.model || PROVIDERS[cfg.provider]?.model || "por defecto";
   const customEndpoint = !!cfg.endpoint && cfg.endpoint !== (PROVIDERS[cfg.provider]?.endpoint || "");
   const keyState = cfg.provider === "ollama" ? "no necesaria" : (cfg.apiKey ? "configurada" : "no configurada");
+  let googleConnected = false;
+  if (desktop?.googleStatus) {
+    try {
+      const gs = await desktop.googleStatus({ enabled: googleEnabledFlags() });
+      googleConnected = !!(gs?.ok && gs.connected);
+    } catch {
+      /* sin dato */
+    }
+  }
+  const gflags = googleEnabledFlags();
+  const googleOn = Object.keys(GOOGLE_PERMISSION_LABELS)
+    .filter((k) => gflags[k])
+    .map((k) => GOOGLE_PERMISSION_LABELS[k]);
   const report = [
     "Zoraq · informe de diagnóstico",
     `Versión: ${version}`,
@@ -1270,6 +1345,8 @@ async function copyDiagnostics() {
     `Interfaz: ${cfg.mode} · acento ${cfg.accent}`,
     `Personalidad: ${cfg.promptPreset}`,
     `Acciones activas: ${active.length ? active.join(", ") : "ninguna"}`,
+    `Google: ${googleConnected ? "conectado" : "desconectado"}`,
+    `Permisos de Google activos: ${googleOn.length ? googleOn.join(", ") : "ninguno"}`,
     `Mensajes en el historial actual: ${conversation.filter((m) => m.text).length}`,
   ].join("\n");
   try {
@@ -1284,21 +1361,8 @@ async function copyDiagnostics() {
 /* ---------------- Apariencia: controles ---------------- */
 
 function paintAppearanceControls() {
-  const accent = currentAccent();
   document.querySelectorAll(".z-mode-opt").forEach((b) => b.classList.toggle("active", b.dataset.mode === cfg.mode));
   document.querySelectorAll(".z-swatch").forEach((b) => b.classList.toggle("active", b.dataset.accent === cfg.accent));
-  const setColor = (inputId, hexId, value) => {
-    const el = $(inputId);
-    const label = $(hexId);
-    if (el) el.value = value.toLowerCase();
-    if (label) label.textContent = value.toUpperCase();
-  };
-  setColor("z-accent-custom", "z-accent-custom", accent);
-  setColor("z-chatbg", "z-chatbg-hex", cfg.chatBg || defaultChatBg(accent));
-  setColor("z-assistant", "z-assistant-hex", cfg.assistantColor || defaultAssistantColor(accent));
-  setColor("z-user", "z-user-hex", cfg.userColor || accent);
-  const accentInput = $("z-accent-custom");
-  if (accentInput) accentInput.title = `Color de acento propio (${(ACCENTS[cfg.accent]?.label || "Personalizado")})`;
   paintIcon();
 }
 
@@ -1364,7 +1428,7 @@ async function makeAppIcon(file) {
 }
 
 function selectAccent(id) {
-  if (id === "custom" || !ACCENTS[id]) return;
+  if (!ACCENTS[id]) return;
   cfg.accent = id;
   cfg.accentColor = ACCENTS[id].color;
   saveCfg();
@@ -1392,7 +1456,10 @@ function setView(view) {
     if (prev === "live" || liveMode) stopLive();
     setStatus(view === "settings" ? "Ajustes" : "Listo");
   }
-  if (view === "settings") paintProviderFields();
+  if (view === "settings") {
+    paintProviderFields();
+    refreshGoogleStatus();
+  }
 }
 
 function openPanel(view = "chat") {
@@ -1403,6 +1470,7 @@ function openPanel(view = "chat") {
 }
 
 function closePanel() {
+  if (streaming) assistantAbort = true;
   if (liveMode || recState !== "idle") stopLive();
   if (desktop?.closeChat) desktop.closeChat();
   else {
@@ -1991,6 +2059,7 @@ async function startLive() {
 function stopLive() {
   liveMode = false;
   liveToken += 1;
+  assistantAbort = true;
   if (recState === "recording") {
     try {
       recCtl?.cancel();
@@ -2079,12 +2148,20 @@ async function liveLoop(token) {
 
 function buildPayloadMessages() {
   return conversation
-    .filter((m) => m.text || (m.attachments ?? []).length)
-    .map((m) => ({
-      role: m.role,
-      text: m.text || "",
-      attachments: (m.attachments ?? []).map((a) => ({ mimeType: a.mimeType, data: a.data })),
-    }));
+    .filter((m) => m.text || (m.attachments ?? []).length || m.screenNote)
+    .map((m) => {
+      const text = `${m.text || ""}${m.screenNote ? (m.text ? "\n\n" : "") + m.screenNote : ""}`;
+      return {
+        role: m.role,
+        text,
+        attachments: (m.attachments ?? []).map((a) => ({
+          kind: a.kind || (String(a.mimeType || "").startsWith("image/") ? "image" : "text"),
+          name: a.name || "",
+          mimeType: a.mimeType,
+          data: a.data,
+        })),
+      };
+    });
 }
 
 function runChat(payload, handlers) {
@@ -2142,6 +2219,678 @@ function finishReasonMessage(reason) {
   return "La IA terminó sin devolver texto. Prueba a reformular el mensaje.";
 }
 
+/* ---------------- Asistente del equipo: pantalla, ratón, teclado e internet ---------------- */
+
+const ASSIST_MAX_BATCHES = 6;
+const ASSIST_MAX_ACTIONS = 10;
+const CONTROL_ACTIONS = ["mover", "clic", "arrastrar", "scroll", "tecla", "escribir", "abrir_url"];
+
+const ACTION_ALIASES = {
+  captura: "captura",
+  screenshot: "captura",
+  view: "captura",
+  mirar: "captura",
+  mover: "mover",
+  move: "mover",
+  mouse_move: "mover",
+  clic: "clic",
+  click: "clic",
+  arrastrar: "arrastrar",
+  drag: "arrastrar",
+  scroll: "scroll",
+  desplazar: "scroll",
+  tecla: "tecla",
+  teclas: "tecla",
+  key: "tecla",
+  keys: "tecla",
+  hotkey: "tecla",
+  press: "tecla",
+  escribir: "escribir",
+  type: "escribir",
+  write: "escribir",
+  text: "escribir",
+  esperar: "esperar",
+  wait: "esperar",
+  sleep: "esperar",
+  buscar: "buscar",
+  search: "buscar",
+  web_search: "buscar",
+  leer_pagina: "leer_pagina",
+  read_page: "leer_pagina",
+  fetch: "leer_pagina",
+  abrir_url: "abrir_url",
+  open_url: "abrir_url",
+  open: "abrir_url",
+  calendar_list_events: "calendar_list_events",
+  calendar_list: "calendar_list_events",
+  listar_eventos: "calendar_list_events",
+  calendar_create_event: "calendar_create_event",
+  crear_evento: "calendar_create_event",
+  calendar_update_event: "calendar_update_event",
+  editar_evento: "calendar_update_event",
+  calendar_delete_event: "calendar_delete_event",
+  borrar_evento: "calendar_delete_event",
+  gmail_search_emails: "gmail_search_emails",
+  buscar_correos: "gmail_search_emails",
+  gmail_read_email: "gmail_read_email",
+  leer_correo: "gmail_read_email",
+  gmail_create_draft: "gmail_create_draft",
+  crear_borrador: "gmail_create_draft",
+  gmail_send_email: "gmail_send_email",
+  enviar_correo: "gmail_send_email",
+  tasks_list: "tasks_list",
+  listar_tareas: "tasks_list",
+  tasks_create: "tasks_create",
+  crear_tarea: "tasks_create",
+  tasks_complete: "tasks_complete",
+  completar_tarea: "tasks_complete",
+  drive_search_files: "drive_search_files",
+  buscar_archivos: "drive_search_files",
+  drive_read_file: "drive_read_file",
+  leer_archivo: "drive_read_file",
+  docs_create_note: "docs_create_note",
+  crear_nota: "docs_create_note",
+  contacts_search: "contacts_search",
+  buscar_contacto: "contacts_search",
+};
+
+/* ---------------- Google Workspace: permisos y estado ---------------- */
+
+const GOOGLE_PERMISSION_LABELS = {
+  calendarRead: "Leer calendario",
+  calendarWrite: "Crear y editar eventos",
+  mailRead: "Leer correos",
+  mailWrite: "Redactar borradores y enviar correos",
+  tasks: "Google Tasks",
+  drive: "Google Drive",
+  docs: "Crear notas en Google Docs",
+  contacts: "Buscar contactos",
+};
+
+const GOOGLE_ACTION_PERMISSION = {
+  calendar_list_events: "calendarRead",
+  calendar_create_event: "calendarWrite",
+  calendar_update_event: "calendarWrite",
+  calendar_delete_event: "calendarWrite",
+  gmail_search_emails: "mailRead",
+  gmail_read_email: "mailRead",
+  gmail_create_draft: "mailWrite",
+  gmail_send_email: "mailWrite",
+  tasks_list: "tasks",
+  tasks_create: "tasks",
+  tasks_complete: "tasks",
+  drive_search_files: "drive",
+  drive_read_file: "drive",
+  docs_create_note: "docs",
+  contacts_search: "contacts",
+};
+
+// Crear, editar, enviar o borrar en Google siempre pide confirmación.
+const GOOGLE_WRITE_ACTIONS = [
+  "calendar_create_event",
+  "calendar_update_event",
+  "calendar_delete_event",
+  "gmail_create_draft",
+  "gmail_send_email",
+  "tasks_create",
+  "tasks_complete",
+  "docs_create_note",
+];
+
+function googleEnabledFlags() {
+  return {
+    calendarRead: !!cfg.googleCalRead,
+    calendarWrite: !!cfg.googleCalWrite,
+    mailRead: !!cfg.googleMailRead,
+    mailWrite: !!cfg.googleMailWrite,
+    tasks: !!cfg.googleTasks,
+    drive: !!cfg.googleDrive,
+    docs: !!cfg.googleDocs,
+    contacts: !!cfg.googleContacts,
+  };
+}
+
+function assistantAbilities() {
+  const flags = googleEnabledFlags();
+  return {
+    screen: !!cfg.assistScreen,
+    control: !!cfg.assistControl,
+    web: !!cfg.assistWeb,
+    google: Object.values(flags).some(Boolean),
+  };
+}
+
+function assistantRules() {
+  const a = assistantAbilities();
+  if (!a.screen && !a.control && !a.web && !a.google) return "";
+  const lines = [
+    "",
+    "",
+    "## Asistente del equipo",
+    "Puedes actuar en el ordenador de la persona cuando te lo pida. Para actuar, responde SOLO con un bloque de código JSON así (sin texto alrededor):",
+    "```json",
+    '{"acciones":[...]}',
+    "```",
+    "Acciones disponibles:",
+  ];
+  if (a.screen) lines.push('- {"accion":"captura"} — mirar la pantalla actual.');
+  if (a.control) {
+    lines.push('- {"accion":"mover","x":100,"y":200} — mover el ratón.');
+    lines.push('- {"accion":"clic","x":100,"y":200,"boton":"izquierdo","veces":1} — hacer clic. boton: izquierdo, derecho o central. veces: 1 o 2.');
+    lines.push('- {"accion":"arrastrar","x1":100,"y1":200,"x2":300,"y2":200} — arrastrar de un punto a otro.');
+    lines.push('- {"accion":"scroll","x":500,"y":400,"notas":-5} — desplazar la rueda (positivo sube, negativo baja; cada nota es un salto).');
+    lines.push('- {"accion":"tecla","teclas":["ctrl","c"]} — pulsar una tecla o combinación (enter, esc, tab, alt, f5, flechas…).');
+    lines.push('- {"accion":"escribir","texto":"hola"} — escribir texto donde esté el cursor.');
+  }
+  if (a.web) {
+    lines.push('- {"accion":"buscar","consulta":"..."} — buscar en internet y recibir los resultados.');
+    lines.push('- {"accion":"leer_pagina","url":"https://..."} — leer el texto de una página web.');
+    lines.push('- {"accion":"abrir_url","url":"https://..."} — abrir una página en el navegador.');
+  }
+  const g = googleEnabledFlags();
+  const googleLines = [];
+  if (g.calendarRead) {
+    googleLines.push('- {"accion":"calendar_list_events","cuando":"hoy"} — ver eventos de Google Calendar. cuando: hoy, manana o semana; o usa "desde" y "hasta" (AAAA-MM-DD).');
+  }
+  if (g.calendarWrite) {
+    googleLines.push('- {"accion":"calendar_create_event","titulo":"...","inicio":"2026-01-15T10:00","fin":"2026-01-15T11:00","descripcion":"...","ubicacion":"...","invitados":["ana@ejemplo.com"]} — crear evento. inicio y fin: AAAA-MM-DDTHH:MM (o AAAA-MM-DD con "todo_el_dia":true).');
+    googleLines.push('- {"accion":"calendar_update_event","id":"...","titulo":"...","inicio":"...","fin":"..."} — cambiar un evento. Si no tienes el id, usa "buscar".');
+    googleLines.push('- {"accion":"calendar_delete_event","id":"..."} — borrar un evento. Si no tienes el id, usa "buscar" o "titulo".');
+  }
+  if (g.mailRead) {
+    googleLines.push('- {"accion":"gmail_search_emails","consulta":"from:ana asunto:factura"} — buscar correos en Gmail. Devuelve id, remitente, asunto y fecha.');
+    googleLines.push('- {"accion":"gmail_read_email","id":"..."} — leer el texto de un correo por su id.');
+  }
+  if (g.mailWrite) {
+    googleLines.push('- {"accion":"gmail_create_draft","para":"ana@ejemplo.com","asunto":"...","cuerpo":"..."} — crear un borrador (no se envía). Acepta "cc" y "cco".');
+    googleLines.push('- {"accion":"gmail_send_email","para":"ana@ejemplo.com","asunto":"...","cuerpo":"..."} — enviar un correo. Acepta "cc" y "cco".');
+  }
+  if (g.tasks) {
+    googleLines.push('- {"accion":"tasks_list","lista":"...","fecha":"AAAA-MM-DD"} — ver tareas pendientes (lista y fecha opcionales).');
+    googleLines.push('- {"accion":"tasks_create","titulo":"...","notas":"...","fecha":"AAAA-MM-DD","lista":"..."} — crear una tarea (fecha y lista opcionales).');
+    googleLines.push('- {"accion":"tasks_complete","id":"..."} — completar una tarea. Si no tienes el id, usa "titulo".');
+  }
+  if (g.drive) {
+    googleLines.push('- {"accion":"drive_search_files","consulta":"presupuesto","tipo":"pdf"} — buscar archivos en Google Drive. tipo: pdf, doc, sheet, slides, texto (opcional).');
+    googleLines.push('- {"accion":"drive_read_file","id":"..."} — leer el texto de un Google Doc, una Hoja (CSV) o un archivo de texto de Drive. Si no tienes el id, usa "consulta" con el nombre.');
+  }
+  if (g.docs) {
+    googleLines.push('- {"accion":"docs_create_note","titulo":"...","contenido":"..."} — guardar una respuesta, resumen o nota como Google Doc nuevo en Drive.');
+  }
+  if (g.contacts) {
+    googleLines.push('- {"accion":"contacts_search","consulta":"Ana"} — buscar contactos y obtener su correo electrónico.');
+  }
+  if (googleLines.length) {
+    lines.push("", "Google Workspace (solo estas acciones están activas):", ...googleLines);
+    lines.push("Para correos o invitados, si no tienes la dirección exacta, búscala antes con contacts_search. Usa los ids que devuelven las acciones para leer, actualizar, completar o borrar. Fechas y horas en formato ISO (AAAA-MM-DD o AAAA-MM-DDTHH:MM). Puedes encadenar acciones de Google con otras de pantalla, ratón o internet en el mismo plan.");
+  }
+  lines.push('- {"accion":"esperar","ms":800} — esperar un momento (máximo 5000 ms).');
+  lines.push("");
+  if (a.screen) {
+    lines.push(
+      "Cuando puedes ver la pantalla, se te adjunta una captura actual. Las coordenadas de las acciones se miden en píxeles de la última captura que recibiste (el mensaje indica su ancho y alto). La propia ventana de Zoraq puede aparecer en la captura: ignórala.",
+    );
+  } else {
+    lines.push(
+      "No puedes ver la pantalla ahora mismo: no inventes coordenadas. Si hace falta ver o hacer clic, pide a la persona que active «Ver mi pantalla» en Ajustes → Asistente del equipo.",
+    );
+  }
+  lines.push(
+    "Usa el ratón y el teclado solo cuando la persona te pida una tarea en el equipo. Mira la pantalla antes de pulsar a ciegas. Después de cada bloque JSON recibirás el resultado de las acciones y, si puedes ver la pantalla, una captura nueva. Puedes encadenar bloques (máximo 6). Cuando termines, responde en texto normal, sin JSON, breve y claro, diciendo qué has hecho o qué has visto.",
+  );
+  lines.push(
+    "Si la persona solo conversa o pregunta algo, responde directamente en texto normal sin usar el formato JSON. Si una acción falla o no está permitida, no la repitas a ciegas: explica el problema. Si la persona te pide que busques algo en internet y solo necesitas información, usa tus herramientas o la acción buscar.",
+  );
+  return `\n\n${lines.join("\n")}`;
+}
+
+function normalizeAgentAction(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const name = String(raw.accion ?? raw.action ?? raw.tipo ?? raw.type ?? "")
+    .trim()
+    .toLowerCase();
+  const kind = ACTION_ALIASES[name] || name;
+  if (!kind) return null;
+  const num = (value) => {
+    if (value === undefined || value === null || value === "") return undefined;
+    const n = Number(value);
+    return Number.isFinite(n) ? n : undefined;
+  };
+  const action = { accion: kind };
+  const x = num(raw.x);
+  const y = num(raw.y);
+  if (x !== undefined) action.x = x;
+  if (y !== undefined) action.y = y;
+  if (kind === "clic") {
+    const button = String(raw.boton ?? raw.button ?? "izquierdo").toLowerCase();
+    action.boton = /derech|right/.test(button) ? "derecho" : /central|middle/.test(button) ? "central" : "izquierdo";
+    action.veces = (num(raw.veces ?? raw.times ?? raw.count) ?? (raw.doble ? 2 : 1)) >= 2 ? 2 : 1;
+  }
+  if (kind === "arrastrar") {
+    action.x1 = num(raw.x1 ?? raw.fromX ?? raw.x);
+    action.y1 = num(raw.y1 ?? raw.fromY ?? raw.y);
+    action.x2 = num(raw.x2 ?? raw.toX);
+    action.y2 = num(raw.y2 ?? raw.toY);
+  }
+  if (kind === "scroll") {
+    action.notas = num(raw.notas ?? raw.notches ?? raw.amount ?? raw.delta) ?? -5;
+  }
+  if (kind === "tecla") {
+    let keys = raw.teclas ?? raw.keys ?? raw.key ?? raw.combo ?? [];
+    if (typeof keys === "string") keys = keys.split(/[+,]/);
+    if (!Array.isArray(keys)) keys = [keys];
+    action.teclas = keys
+      .map((k) => String(k ?? "").trim())
+      .filter(Boolean)
+      .slice(0, 6);
+  }
+  if (kind === "escribir") {
+    action.texto = String(raw.texto ?? raw.text ?? raw.content ?? "").slice(0, 4000);
+  }
+  if (kind === "esperar") {
+    action.ms = Math.max(100, Math.min(5000, num(raw.ms) ?? 600));
+  }
+  if (kind === "buscar") {
+    action.consulta = String(raw.consulta ?? raw.query ?? raw.q ?? "").slice(0, 300);
+  }
+  if (kind === "leer_pagina" || kind === "abrir_url") {
+    action.url = String(raw.url ?? raw.href ?? raw.enlace ?? "")
+      .trim()
+      .slice(0, 2000);
+  }
+  if (kind === "calendar_list_events") {
+    const cuando = String(raw.cuando ?? raw.when ?? raw.rango ?? "").trim().toLowerCase();
+    if (cuando) action.cuando = cuando.slice(0, 20);
+    const desde = String(raw.desde ?? raw.from ?? raw.start ?? "").trim().slice(0, 10);
+    const hasta = String(raw.hasta ?? raw.to ?? raw.end ?? "").trim().slice(0, 10);
+    if (desde) action.desde = desde;
+    if (hasta) action.hasta = hasta;
+    const max = num(raw.max ?? raw.limite ?? raw.limit);
+    if (max) action.max = max;
+  } else if (kind.startsWith("calendar_")) {
+    const id = String(raw.id ?? raw.evento_id ?? raw.eventId ?? "").trim().slice(0, 300);
+    if (id) action.id = id;
+    const buscar = String(raw.buscar ?? raw.consulta ?? raw.query ?? "").trim().slice(0, 200);
+    if (buscar) action.buscar = buscar;
+    const titulo = String(raw.titulo ?? raw.title ?? raw.summary ?? "").trim().slice(0, 300);
+    if (titulo) action.titulo = titulo;
+    const inicio = String(raw.inicio ?? raw.start ?? raw.fecha ?? "").trim().slice(0, 40);
+    if (inicio) action.inicio = inicio;
+    const fin = String(raw.fin ?? raw.end ?? raw.hasta ?? "").trim().slice(0, 40);
+    if (fin) action.fin = fin;
+    if (raw.todo_el_dia !== undefined || raw.allDay !== undefined) {
+      action.todo_el_dia = !!(raw.todo_el_dia ?? raw.allDay);
+    }
+    if (raw.descripcion !== undefined || raw.description !== undefined) {
+      action.descripcion = String(raw.descripcion ?? raw.description ?? "").slice(0, 5000);
+    }
+    if (raw.ubicacion !== undefined || raw.location !== undefined) {
+      action.ubicacion = String(raw.ubicacion ?? raw.location ?? "").slice(0, 300);
+    }
+    let invitados = raw.invitados ?? raw.attendees ?? raw.invitar;
+    if (typeof invitados === "string") invitados = invitados.split(/[;,]/);
+    if (Array.isArray(invitados)) {
+      action.invitados = invitados
+        .map((v) => String(v ?? "").trim())
+        .filter(Boolean)
+        .slice(0, 20);
+    }
+  } else if (kind.startsWith("gmail_")) {
+    if (kind === "gmail_search_emails") {
+      action.consulta = String(raw.consulta ?? raw.query ?? raw.q ?? raw.buscar ?? "").trim().slice(0, 300);
+      const max = num(raw.max ?? raw.limite ?? raw.limit);
+      if (max) action.max = max;
+    } else if (kind === "gmail_read_email") {
+      action.id = String(raw.id ?? raw.mensaje_id ?? raw.messageId ?? "").trim().slice(0, 300);
+    } else {
+      action.para = String(raw.para ?? raw.to ?? raw.destinatario ?? "").trim().slice(0, 500);
+      action.asunto = String(raw.asunto ?? raw.subject ?? "").trim().slice(0, 300);
+      action.cuerpo = String(raw.cuerpo ?? raw.body ?? raw.texto ?? raw.contenido ?? "").slice(0, 40000);
+      const cc = String(raw.cc ?? "").trim().slice(0, 500);
+      if (cc) action.cc = cc;
+      const cco = String(raw.cco ?? raw.bcc ?? "").trim().slice(0, 500);
+      if (cco) action.cco = cco;
+    }
+  } else if (kind.startsWith("tasks_")) {
+    const lista = String(raw.lista ?? raw.list ?? raw.tasklist ?? "").trim().slice(0, 120);
+    if (lista) action.lista = lista;
+    if (kind === "tasks_list") {
+      const fecha = String(raw.fecha ?? raw.date ?? raw.due ?? "").trim().slice(0, 10);
+      if (fecha) action.fecha = fecha;
+      const max = num(raw.max ?? raw.limite ?? raw.limit);
+      if (max) action.max = max;
+    } else if (kind === "tasks_create") {
+      action.titulo = String(raw.titulo ?? raw.title ?? raw.tarea ?? "").trim().slice(0, 300);
+      const notas = String(raw.notas ?? raw.notes ?? raw.descripcion ?? "").trim().slice(0, 2000);
+      if (notas) action.notas = notas;
+      const fecha = String(raw.fecha ?? raw.due ?? raw.date ?? "").trim().slice(0, 10);
+      if (fecha) action.fecha = fecha;
+    } else {
+      const id = String(raw.id ?? raw.tarea_id ?? raw.taskId ?? "").trim().slice(0, 300);
+      if (id) action.id = id;
+      const titulo = String(raw.titulo ?? raw.title ?? raw.buscar ?? raw.consulta ?? "").trim().slice(0, 300);
+      if (titulo) action.titulo = titulo;
+    }
+  } else if (kind === "drive_search_files") {
+    action.consulta = String(raw.consulta ?? raw.query ?? raw.q ?? raw.nombre ?? raw.name ?? "").trim().slice(0, 200);
+    const tipo = String(raw.tipo ?? raw.type ?? raw.tipo_archivo ?? "").trim().slice(0, 40);
+    if (tipo) action.tipo = tipo;
+    const max = num(raw.max ?? raw.limite ?? raw.limit);
+    if (max) action.max = max;
+  } else if (kind === "drive_read_file") {
+    const id = String(raw.id ?? raw.fileId ?? raw.archivo_id ?? "").trim().slice(0, 300);
+    if (id) action.id = id;
+    const consulta = String(raw.consulta ?? raw.nombre ?? raw.name ?? raw.query ?? "").trim().slice(0, 200);
+    if (consulta) action.consulta = consulta;
+    const tipo = String(raw.tipo ?? raw.type ?? "").trim().slice(0, 40);
+    if (tipo) action.tipo = tipo;
+  } else if (kind === "docs_create_note") {
+    action.titulo = String(raw.titulo ?? raw.title ?? raw.nombre ?? "").trim().slice(0, 300) || "Nota de Zoraq";
+    action.contenido = String(raw.contenido ?? raw.texto ?? raw.content ?? raw.text ?? "").slice(0, 100000);
+  } else if (kind === "contacts_search") {
+    action.consulta = String(raw.consulta ?? raw.query ?? raw.q ?? raw.nombre ?? raw.name ?? raw.email ?? "").trim().slice(0, 200);
+  }
+  return action;
+}
+
+function parseAgentPlan(raw) {
+  const text = String(raw || "").trim();
+  if (!text) return null;
+  const blocks = [];
+  const fence = /```(?:json)?\s*([\s\S]*?)```/gi;
+  let match;
+  while ((match = fence.exec(text))) blocks.push(match[1].trim());
+  if (text.startsWith("{") || text.startsWith("[")) blocks.push(text);
+  const first = text.indexOf("{");
+  const last = text.lastIndexOf("}");
+  if (first >= 0 && last > first) blocks.push(text.slice(first, last + 1));
+  for (const candidate of blocks) {
+    let parsed;
+    try {
+      parsed = JSON.parse(candidate);
+    } catch {
+      continue;
+    }
+    const list = Array.isArray(parsed?.acciones)
+      ? parsed.acciones
+      : Array.isArray(parsed?.actions)
+        ? parsed.actions
+        : Array.isArray(parsed)
+          ? parsed
+          : null;
+    if (!list || !list.length) continue;
+    const actions = list
+      .map(normalizeAgentAction)
+      .filter(Boolean)
+      .slice(0, ASSIST_MAX_ACTIONS);
+    if (!actions.length) continue;
+    let say = text;
+    for (const part of text.match(/```(?:json)?\s*[\s\S]*?```/gi) ?? []) say = say.replace(part, "");
+    say = say
+      .replace(/^```(?:json)?\s*/i, "")
+      .replace(/\s*```$/, "")
+      .trim();
+    if (say.startsWith("{") || say.startsWith("[")) say = "";
+    return { actions, say };
+  }
+  return null;
+}
+
+function describeAction(a) {
+  const n = (v) => Math.round(Number(v) || 0);
+  switch (a.accion) {
+    case "captura":
+      return "Mirar la pantalla";
+    case "mover":
+      return `Mover el ratón a (${n(a.x)}, ${n(a.y)})`;
+    case "clic":
+      return `${a.veces >= 2 ? "Doble clic" : "Clic"} ${a.boton === "derecho" ? "derecho " : a.boton === "central" ? "central " : ""}en (${n(a.x)}, ${n(a.y)})`;
+    case "arrastrar":
+      return `Arrastrar de (${n(a.x1)}, ${n(a.y1)}) a (${n(a.x2)}, ${n(a.y2)})`;
+    case "scroll":
+      return `Desplazar ${Number(a.notas) > 0 ? "hacia arriba" : "hacia abajo"}`;
+    case "tecla":
+      return `Pulsar ${(a.teclas || []).join("+") || "una tecla"}`;
+    case "escribir": {
+      const text = String(a.texto || "");
+      return `Escribir «${text.length > 40 ? `${text.slice(0, 40)}…` : text}»`;
+    }
+    case "esperar":
+      return `Esperar ${a.ms || 600} ms`;
+    case "buscar":
+      return `Buscar en internet «${String(a.consulta || "").slice(0, 60)}»`;
+    case "leer_pagina":
+      return `Leer la página ${String(a.url || "").slice(0, 80)}`;
+    case "abrir_url":
+      return `Abrir ${String(a.url || "").slice(0, 80)} en el navegador`;
+    case "calendar_list_events":
+      return `Mirar Google Calendar (${a.cuando || a.desde || "hoy"})`;
+    case "calendar_create_event":
+      return `Crear evento «${String(a.titulo || "").slice(0, 50)}» en Google Calendar`;
+    case "calendar_update_event":
+      return `Editar evento de Google Calendar${a.titulo ? ` «${String(a.titulo).slice(0, 40)}»` : ""}`;
+    case "calendar_delete_event":
+      return `Borrar evento de Google Calendar${a.titulo ? ` «${String(a.titulo).slice(0, 40)}»` : ""}`;
+    case "gmail_search_emails":
+      return `Buscar en Gmail «${String(a.consulta || "").slice(0, 60)}»`;
+    case "gmail_read_email":
+      return "Leer un correo de Gmail";
+    case "gmail_create_draft":
+      return `Crear borrador${a.para ? ` para ${String(a.para).slice(0, 40)}` : ""}`;
+    case "gmail_send_email":
+      return `Enviar correo${a.para ? ` a ${String(a.para).slice(0, 40)}` : ""}`;
+    case "tasks_list":
+      return "Ver tareas de Google Tasks";
+    case "tasks_create":
+      return `Crear tarea «${String(a.titulo || "").slice(0, 50)}»`;
+    case "tasks_complete":
+      return `Completar tarea${a.titulo ? ` «${String(a.titulo).slice(0, 40)}»` : ""}`;
+    case "drive_search_files":
+      return `Buscar en Drive «${String(a.consulta || "").slice(0, 60)}»`;
+    case "drive_read_file":
+      return `Leer archivo de Drive${a.consulta ? ` «${String(a.consulta).slice(0, 40)}»` : ""}`;
+    case "docs_create_note":
+      return `Crear nota «${String(a.titulo || "").slice(0, 50)}» en Google Docs`;
+    case "contacts_search":
+      return `Buscar contacto «${String(a.consulta || "").slice(0, 40)}»`;
+    default:
+      return a.accion;
+  }
+}
+
+async function assistantScreenshot() {
+  const shot = await desktop.assistantScreenshot();
+  if (!shot?.ok || !shot.data) throw new Error(shot?.error || "No se pudo capturar la pantalla.");
+  assistantImage = { width: shot.width, height: shot.height };
+  return shot;
+}
+
+function shotAttachment(shot) {
+  return { kind: "image", mimeType: shot.mimeType || "image/jpeg", data: shot.data, name: "", liveScreen: true };
+}
+
+function screenNote(shot) {
+  let cursor = "";
+  const sx = shot.screenWidth && shot.width ? shot.width / shot.screenWidth : 1;
+  const sy = shot.screenHeight && shot.height ? shot.height / shot.screenHeight : 1;
+  if (shot.cursor) cursor = ` El cursor está en (${Math.round(shot.cursor.x * sx)}, ${Math.round(shot.cursor.y * sy)}).`;
+  return `[Captura de pantalla actual: ${shot.width} × ${shot.height} px. Las coordenadas de las acciones se miden en esta imagen.${cursor}]`;
+}
+
+async function runAgentActions(actions, turnState) {
+  const notes = [];
+  const abilities = assistantAbilities();
+  const googleWrites = actions.filter((action) => GOOGLE_WRITE_ACTIONS.includes(action.accion));
+  if (googleWrites.length && !turnState.googleConfirmed) {
+    const list = googleWrites.slice(0, 5).map(describeAction).join("; ");
+    const extra = googleWrites.length > 5 ? ` y ${googleWrites.length - 5} más` : "";
+    desktop?.bringToFront?.();
+    const ok = await askConfirm(
+      "¿Permitir que Zoraq haga cambios en Google?",
+      `${list}${extra}. Puedes parar en cualquier momento con Esc.`,
+      "Permitir",
+    );
+    if (!ok) return { denied: true, notes };
+    turnState.googleConfirmed = true;
+  }
+  const control = actions.filter((action) => CONTROL_ACTIONS.includes(action.accion));
+  if (control.length && cfg.assistConfirm && !turnState.confirmed) {
+    const list = control.slice(0, 5).map(describeAction).join("; ");
+    const extra = control.length > 5 ? ` y ${control.length - 5} más` : "";
+    desktop?.bringToFront?.();
+    const ok = await askConfirm(
+      "¿Permitir que Zoraq actúe en tu equipo?",
+      `${list}${extra}. Puedes parar en cualquier momento con Esc.`,
+      "Permitir",
+    );
+    if (!ok) return { denied: true, notes };
+    turnState.confirmed = true;
+  }
+
+  for (const action of actions) {
+    if (assistantAbort) {
+      notes.push("La persona detuvo la tarea.");
+      break;
+    }
+    const kind = action.accion;
+    try {
+      if (kind === "captura") {
+        if (!abilities.screen) {
+          notes.push("Ver la pantalla está desactivado en Ajustes.");
+          continue;
+        }
+        const shot = await assistantScreenshot();
+        notes.push(`Captura tomada (${shot.width} × ${shot.height} px).`);
+      } else if (kind === "esperar") {
+        await sleep(action.ms || 600);
+        notes.push(`Esperado ${action.ms || 600} ms.`);
+      } else if (kind === "buscar") {
+        if (!abilities.web) {
+          notes.push("Buscar en internet está desactivado en Ajustes.");
+          continue;
+        }
+        if (!action.consulta) {
+          notes.push("Falta la consulta de búsqueda.");
+          continue;
+        }
+        setStatus("Buscando en internet…");
+        const result = await desktop.webSearch(action.consulta);
+        if (!result?.ok) notes.push(`La búsqueda falló: ${result?.error || "error"}.`);
+        else {
+          const rows = result.results.map((r, i) => `${i + 1}. ${r.title}\n${r.url}\n${r.snippet || ""}`);
+          notes.push(`Resultados de «${action.consulta}»:\n${rows.join("\n")}`);
+        }
+      } else if (kind === "leer_pagina") {
+        if (!abilities.web) {
+          notes.push("Buscar en internet está desactivado en Ajustes.");
+          continue;
+        }
+        if (!action.url) {
+          notes.push("Falta la URL.");
+          continue;
+        }
+        setStatus("Leyendo la página…");
+        const result = await desktop.webPage(action.url);
+        if (!result?.ok) notes.push(`No se pudo leer la página: ${result?.error || "error"}.`);
+        else notes.push(`Texto de ${result.url}:\n${String(result.text || "").slice(0, 6000)}`);
+      } else if (kind === "abrir_url") {
+        if (!abilities.web) {
+          notes.push("Buscar en internet está desactivado en Ajustes.");
+          continue;
+        }
+        if (!/^https?:\/\//i.test(action.url || "")) {
+          notes.push("URL no válida: debe empezar por http:// o https://.");
+          continue;
+        }
+        desktop.openExternal(action.url);
+        await sleep(600);
+        notes.push(`Abierta ${action.url} en el navegador.`);
+      } else if (Object.prototype.hasOwnProperty.call(GOOGLE_ACTION_PERMISSION, kind)) {
+        const permission = GOOGLE_ACTION_PERMISSION[kind];
+        const flags = googleEnabledFlags();
+        if (!flags[permission]) {
+          notes.push(`«${GOOGLE_PERMISSION_LABELS[permission]}» está desactivado en Ajustes → Integraciones → Google.`);
+          continue;
+        }
+        setStatus(`${describeAction(action)}…`);
+        const result = await desktop.assistantGoogle?.({ action, enabled: flags });
+        if (!result) {
+          notes.push("Google no está disponible en esta versión de la app.");
+          continue;
+        }
+        if (result.ok) notes.push(result.text || "Hecho.");
+        else notes.push(`${describeAction(action)}: falló (${result.error || "error"}).`);
+      } else if (["mover", "clic", "arrastrar", "scroll", "tecla", "escribir"].includes(kind)) {
+        if (!abilities.control) {
+          notes.push("Usar el ratón y el teclado está desactivado en Ajustes.");
+          continue;
+        }
+        if (kind === "escribir" && !action.texto) {
+          notes.push("No hay texto que escribir.");
+          continue;
+        }
+        if (kind === "tecla" && !(action.teclas || []).length) {
+          notes.push("Faltan las teclas.");
+          continue;
+        }
+        setStatus(`${describeAction(action)}…`);
+        const result = await desktop.assistantAct({ action, image: assistantImage });
+        if (result?.ok) notes.push(`${describeAction(action)}: hecho.`);
+        else notes.push(`${describeAction(action)}: falló (${result?.error || "error"}).`);
+        await sleep(150);
+      } else {
+        notes.push(`Acción desconocida: ${kind}.`);
+      }
+    } catch (error) {
+      notes.push(`${describeAction(action)}: error (${error?.message || "desconocido"}).`);
+    }
+  }
+  return { denied: false, notes };
+}
+
+/* Un turno de modelo: recibe texto en streaming y lo pinta en una burbuja nueva. */
+async function streamModelTurn(payload) {
+  let full = "";
+  let finishReason = "";
+  let failure = "";
+  let el = null;
+  let paintTimer = null;
+  let lastPaint = 0;
+  const paint = () => {
+    paintTimer = null;
+    if (!el) {
+      typing.classList.remove("show");
+      el = addMsgEl("assistant", "");
+    }
+    lastPaint = performance.now();
+    el.textContent = full;
+    scrollToBottom();
+  };
+  const schedulePaint = () => {
+    if (paintTimer) return;
+    const wait = Math.max(0, 70 - (performance.now() - lastPaint));
+    paintTimer = setTimeout(paint, wait);
+  };
+  try {
+    await runChat(payload, {
+      onText: (chunk) => {
+        full += chunk;
+        schedulePaint();
+      },
+      onFinish: (reason) => {
+        if (reason) finishReason = reason;
+      },
+    });
+  } catch (error) {
+    if (error?.name !== "AbortError") failure = error?.message || "No se pudo obtener respuesta.";
+  } finally {
+    if (paintTimer) clearTimeout(paintTimer);
+    paintTimer = null;
+  }
+  typing.classList.remove("show");
+  return { full: full.trim(), finishReason, failure, el };
+}
+
 async function sendMessage(textOverride, options = {}) {
   if (streaming) return "";
   if ($("zo-overlay")?.classList.contains("open")) {
@@ -2188,89 +2937,150 @@ async function sendMessage(textOverride, options = {}) {
   autosize();
 
   streaming = true;
+  assistantAbort = false;
   setStatus(liveMode ? "En vivo" : "Pensando...");
   typing.classList.add("show");
   scrollToBottom();
 
-  const assistantMessage = { role: "assistant", text: "" };
-  conversation.push(assistantMessage);
-  let bubble = null;
-  let full = "";
+  const abilities = assistantAbilities();
+  const toolsOn = abilities.screen || abilities.control || abilities.web || abilities.google;
+  if (abilities.screen && desktop?.assistantScreenshot) {
+    try {
+      const shot = await assistantScreenshot();
+      userMessage.attachments.push(shotAttachment(shot));
+      userMessage.screenNote = screenNote(shot);
+    } catch (error) {
+      logError("pantalla", error);
+    }
+  }
+
+  const hidden = [];
+  const turnState = { confirmed: false };
+  let finalText = "";
+  let finalEl = null;
   let finishReason = "";
   let failure = "";
-  let paintTimer = null;
-  let lastPaint = 0;
-  let replyEl = null;
-
-  const paint = () => {
-    paintTimer = null;
-    if (!replyEl) {
-      typing.classList.remove("show");
-      replyEl = addMsgEl("assistant", "");
-      bubble = replyEl;
-    }
-    lastPaint = performance.now();
-    bubble.textContent = full;
-    scrollToBottom();
-  };
-
-  const schedulePaint = () => {
-    if (paintTimer) return;
-    const wait = Math.max(0, 70 - (performance.now() - lastPaint));
-    paintTimer = setTimeout(paint, wait);
-  };
-
-  const payload = {
-    apiKey: cfg.apiKey,
-    model: cfg.model || PROVIDERS[cfg.provider]?.model || "gemini-3.5-flash-lite",
-    system: `${cfg.systemPrompt || PROMPT_PRESETS.identidad}${TONE_RULES[cfg.tone] || ""}${langRule(cfg.lang)}`,
-    temperature: cfg.temperature,
-    endpoint: cfg.endpoint || "",
-    provider: cfg.provider || "gemini",
-    messages: buildPayloadMessages(),
-    webSearch: false,
-  };
 
   try {
-    await runChat(payload, {
-      onText: (chunk) => {
-        full += chunk;
-        schedulePaint();
-      },
-      onFinish: (reason) => {
-        if (reason) finishReason = reason;
-      },
-    });
-  } catch (error) {
-    if (error?.name !== "AbortError") {
-      failure = error?.message || "No se pudo obtener respuesta.";
-      logError("chat", failure);
+    for (let request = 0; request <= ASSIST_MAX_BATCHES; request++) {
+      if (request === ASSIST_MAX_BATCHES) {
+        const forced = {
+          role: "user",
+          text: "Responde ahora en texto normal, sin JSON, resumiendo lo que has hecho y lo que has visto.",
+        };
+        hidden.push(forced);
+        conversation.push(forced);
+      }
+      const payload = {
+        apiKey: cfg.apiKey,
+        model: cfg.model || PROVIDERS[cfg.provider]?.model || "gemini-3.5-flash-lite",
+        system: `${cfg.systemPrompt || PROMPT_PRESETS.identidad}${TONE_RULES[cfg.tone] || ""}${langRule(cfg.lang)}${toolsOn ? assistantRules() : ""}`,
+        temperature: cfg.temperature,
+        endpoint: cfg.endpoint || "",
+        provider: cfg.provider || "gemini",
+        messages: buildPayloadMessages(),
+        webSearch: !!cfg.assistWeb && (cfg.provider || "gemini") === "gemini",
+      };
+
+      const turn = await streamModelTurn(payload);
+
+      if (turn.failure && !turn.full) {
+        failure = turn.failure;
+        finalEl = turn.el;
+        break;
+      }
+      if (!turn.full) {
+        finishReason = turn.finishReason;
+        finalEl = turn.el;
+        break;
+      }
+
+      const plan = toolsOn && request < ASSIST_MAX_BATCHES ? parseAgentPlan(turn.full) : null;
+      if (!plan) {
+        if (request === ASSIST_MAX_BATCHES && toolsOn) {
+          const latePlan = parseAgentPlan(turn.full);
+          finalText = latePlan ? latePlan.say || "He hecho varios pasos. Pídeme que siga si falta algo." : turn.full;
+        } else {
+          finalText = turn.full;
+        }
+        finalEl = turn.el;
+        break;
+      }
+
+      // Es un paso de acción: se quita la burbuja con el JSON y se apunta la acción.
+      if (turn.el) turn.el.remove();
+      if (assistantAbort) {
+        finalText = "Detenido.";
+        break;
+      }
+      if (plan.say) addMsgEl("note", plan.say);
+      addMsgEl("note", `⚙︎ ${plan.actions.map(describeAction).join(" · ")}`);
+
+      const assistantHidden = { role: "assistant", text: turn.full };
+      const userHidden = { role: "user", text: "" };
+      hidden.push(assistantHidden, userHidden);
+      conversation.push(assistantHidden, userHidden);
+
+      setStatus(liveMode ? "En vivo" : "Ejecutando…");
+      const result = await runAgentActions(plan.actions, turnState);
+      if (result.denied) {
+        finalText = "Permiso denegado. No hice ningún cambio.";
+        break;
+      }
+
+      let outcome = result.notes.length ? result.notes.join("\n") : "Hecho.";
+      if (assistantAbort) {
+        userHidden.text = `Resultado de las acciones:\n${outcome}`;
+        finalText = "Detenido.";
+        break;
+      }
+      if (abilities.screen && desktop?.assistantScreenshot) {
+        try {
+          const shot = await assistantScreenshot();
+          userHidden.attachments = [shotAttachment(shot)];
+          userHidden.screenNote = screenNote(shot);
+          outcome += "\nCaptura nueva tomada.";
+        } catch (error) {
+          outcome += "\nNo se pudo tomar una captura nueva.";
+          logError("pantalla", error);
+        }
+      }
+      userHidden.text = `Resultado de las acciones:\n${outcome}`;
+      setStatus(liveMode ? "En vivo" : "Pensando...");
     }
+  } catch (error) {
+    failure = error?.message || "No se pudo obtener respuesta.";
+    logError("asistente", error);
   } finally {
-    if (paintTimer) clearTimeout(paintTimer);
-    paintTimer = null;
     streaming = false;
+    // Las capturas y los mensajes internos solo valen para este turno.
+    userMessage.attachments = userMessage.attachments.filter((a) => !a.liveScreen);
+    delete userMessage.screenNote;
+    conversation = conversation.filter((message) => !hidden.includes(message));
+    for (const message of conversation) {
+      if (Array.isArray(message.attachments)) {
+        message.attachments = message.attachments.filter((a) => !a.liveScreen);
+      }
+    }
   }
 
   typing.classList.remove("show");
-  const cleaned = full.trim();
 
-  if (cleaned) {
-    assistantMessage.text = cleaned;
-    if (replyEl) bubble.textContent = cleaned;
-    else addMsgEl("assistant", cleaned);
+  if (finalText) {
+    const assistantMessage = { role: "assistant", text: finalText };
+    conversation.push(assistantMessage);
+    if (finalEl) finalEl.textContent = finalText;
+    else addMsgEl("assistant", finalText);
     scrollToBottom();
     setStatus(liveMode ? "En vivo" : "Listo");
     saveHistory();
-    emit("zoraq:reply", { text: cleaned });
-    if (cfg.autoTts && !options.fromLive) speakText(cleaned);
-    return cleaned;
+    emit("zoraq:reply", { text: finalText });
+    if (cfg.autoTts && !options.fromLive) speakText(finalText);
+    return finalText;
   }
 
-  // Sin respuesta: se quita de la conversación y se muestra el error.
-  conversation = conversation.filter((message) => message !== assistantMessage);
   const message = failure ? friendlyError(failure) : finishReason ? finishReasonMessage(finishReason) : "(Sin respuesta)";
-  if (replyEl) bubble.textContent = `⚠︎ ${message}`;
+  if (finalEl) finalEl.textContent = `⚠︎ ${message}`;
   else addMsgEl("assistant", `⚠︎ ${message}`);
   setStatus(liveMode ? "En vivo" : "Listo");
   saveHistory();
@@ -2315,6 +3125,18 @@ function readFieldsIntoConfig() {
   cfg.permVolume = fields.permVolume.checked;
   cfg.permCapture = fields.permCapture.checked;
   cfg.permCommands = fields.permCommands.checked;
+  cfg.assistScreen = fields.assistScreen.checked;
+  cfg.assistControl = fields.assistControl.checked;
+  cfg.assistWeb = fields.assistWeb.checked;
+  cfg.assistConfirm = fields.assistConfirm.checked;
+  cfg.googleCalRead = fields.googleCalRead.checked;
+  cfg.googleCalWrite = fields.googleCalWrite.checked;
+  cfg.googleMailRead = fields.googleMailRead.checked;
+  cfg.googleMailWrite = fields.googleMailWrite.checked;
+  cfg.googleTasks = fields.googleTasks.checked;
+  cfg.googleDrive = fields.googleDrive.checked;
+  cfg.googleDocs = fields.googleDocs.checked;
+  cfg.googleContacts = fields.googleContacts.checked;
 }
 
 async function saveSettings() {
@@ -2400,6 +3222,7 @@ async function resetSettings() {
   setSupportStatus("");
   savedText.textContent = "Restablecido";
   emit("zoraq:config-updated", { config: getConfig() });
+  refreshGoogleStatus();
 }
 
 /* ---------------- API pública y comandos del dock ---------------- */
@@ -2501,49 +3324,6 @@ document.querySelectorAll(".z-swatch").forEach((btn) => {
   btn.addEventListener("click", () => selectAccent(btn.dataset.accent));
 });
 
-$("z-accent-custom").addEventListener("input", (event) => {
-  if (!isValidHex(event.target.value)) return;
-  cfg.accent = "custom";
-  cfg.accentColor = event.target.value.toLowerCase();
-  saveCfg();
-  applyTheme();
-  paintAppearanceControls();
-});
-
-$("z-chatbg").addEventListener("input", (event) => {
-  if (!isValidHex(event.target.value)) return;
-  cfg.chatBg = event.target.value.toLowerCase();
-  saveCfg();
-  applyTheme();
-  paintAppearanceControls();
-});
-
-$("z-assistant").addEventListener("input", (event) => {
-  if (!isValidHex(event.target.value)) return;
-  cfg.assistantColor = event.target.value.toLowerCase();
-  saveCfg();
-  applyTheme();
-  paintAppearanceControls();
-});
-
-$("z-user").addEventListener("input", (event) => {
-  if (!isValidHex(event.target.value)) return;
-  cfg.userColor = event.target.value.toLowerCase();
-  saveCfg();
-  applyTheme();
-  paintAppearanceControls();
-});
-
-$("z-reset-colors").addEventListener("click", () => {
-  cfg.chatBg = "";
-  cfg.assistantColor = "";
-  cfg.userColor = "";
-  saveCfg();
-  applyTheme();
-  paintAppearanceControls();
-  savedText.textContent = "Colores del tema";
-});
-
 $("z-icon-choose").addEventListener("click", () => $("z-icon-input").click());
 $("z-icon-input").addEventListener("change", async () => {
   const file = $("z-icon-input").files?.[0];
@@ -2640,6 +3420,183 @@ PERM_INPUTS.forEach(([id, field]) => {
   });
 });
 
+const ASSIST_INPUTS = [
+  ["z-assist-screen", "assistScreen"],
+  ["z-assist-control", "assistControl"],
+  ["z-assist-web", "assistWeb"],
+  ["z-assist-confirm", "assistConfirm"],
+];
+ASSIST_INPUTS.forEach(([id, field]) => {
+  $(id).addEventListener("change", (event) => {
+    cfg[field] = event.target.checked;
+    saveCfg();
+    emit("zoraq:config-updated", { config: getConfig() });
+  });
+});
+
+/* ---------------- Integraciones: Google ---------------- */
+
+const GOOGLE_INPUTS = [
+  ["z-google-cal-read", "googleCalRead"],
+  ["z-google-cal-write", "googleCalWrite"],
+  ["z-google-mail-read", "googleMailRead"],
+  ["z-google-mail-write", "googleMailWrite"],
+  ["z-google-tasks", "googleTasks"],
+  ["z-google-drive", "googleDrive"],
+  ["z-google-docs", "googleDocs"],
+  ["z-google-contacts", "googleContacts"],
+];
+GOOGLE_INPUTS.forEach(([id, field]) => {
+  $(id).addEventListener("change", (event) => {
+    cfg[field] = event.target.checked;
+    saveCfg();
+    emit("zoraq:config-updated", { config: getConfig() });
+    refreshGoogleStatus();
+  });
+});
+
+function setGoogleMessage(text) {
+  const el = $("z-google-message");
+  if (el) el.textContent = String(text || "");
+}
+
+async function refreshGoogleStatus() {
+  const statusEl = $("z-google-status");
+  const disconnectBtn = $("z-google-disconnect");
+  const msg = $("z-google-message");
+  if (!desktop?.googleStatus) {
+    if (statusEl) statusEl.textContent = "Solo en la app de escritorio.";
+    return null;
+  }
+  try {
+    const status = await desktop.googleStatus({ enabled: googleEnabledFlags() });
+    if (!status?.ok) return null;
+    if (statusEl) {
+      statusEl.textContent = status.connected
+        ? `Conectado como ${status.email || "tu cuenta de Google"}`
+        : "Desconectado";
+    }
+    if (disconnectBtn) disconnectBtn.disabled = !status.connected;
+    const idInput = $("z-google-client-id");
+    if (idInput && !idInput.value && status.clientId) idInput.value = status.clientId;
+    const secretInput = $("z-google-client-secret");
+    if (secretInput) {
+      secretInput.placeholder = status.hasSecret
+        ? "Guardado y cifrado (déjalo vacío para conservarlo)"
+        : "Solo si tu cliente lo tiene";
+    }
+    if (msg) {
+      if (!status.canEncrypt) {
+        msg.textContent = "El almacén seguro del sistema no está disponible: no se pueden guardar tokens de Google.";
+      } else if (status.connected && status.missing?.length) {
+        msg.textContent = `Faltan permisos: ${status.missing.join(", ")}. Pulsa Conectar con Google para concederlos.`;
+      } else if (status.connected) {
+        const flags = googleEnabledFlags();
+        const labels = Object.keys(GOOGLE_PERMISSION_LABELS)
+          .filter((k) => flags[k])
+          .map((k) => GOOGLE_PERMISSION_LABELS[k]);
+        msg.textContent = `Permisos activos: ${labels.length ? labels.join(", ") : "ninguno"}.`;
+      } else if (!status.clientId) {
+        msg.textContent = "Añade tu Client ID o importa credentials.json y pulsa Conectar con Google.";
+      } else {
+        msg.textContent = "Elige los permisos y pulsa Conectar con Google.";
+      }
+    }
+    return status;
+  } catch (error) {
+    logError("google", error);
+    return null;
+  }
+}
+
+async function connectGoogle() {
+  if (!desktop?.googleConnect) return;
+  const btn = $("z-google-connect");
+  const idInput = $("z-google-client-id");
+  const secretInput = $("z-google-client-secret");
+  const enabled = googleEnabledFlags();
+  if (!Object.values(enabled).some(Boolean)) {
+    setGoogleMessage("Activa al menos un interruptor de Google antes de conectar.");
+    return;
+  }
+  if (btn) btn.disabled = true;
+  let finalMessage = "";
+  try {
+    const conf = await desktop.googleConfigure({
+      clientId: idInput?.value.trim() || "",
+      clientSecret: secretInput?.value.trim() || "",
+    });
+    if (!conf?.ok) {
+      await refreshGoogleStatus();
+      setGoogleMessage(conf?.error || "No se pudieron guardar las credenciales.");
+      return;
+    }
+    if (!conf.clientId) {
+      await refreshGoogleStatus();
+      setGoogleMessage("Falta el Client ID. Escríbelo o importa credentials.json.");
+      return;
+    }
+    if (secretInput) secretInput.value = "";
+    setGoogleMessage("Abriendo el navegador para iniciar sesión en Google…");
+    const result = await desktop.googleConnect({ enabled });
+    finalMessage = result?.ok
+      ? `Conectado como ${result.email || "tu cuenta de Google"}.`
+      : result?.error || "No se pudo conectar con Google.";
+    if (result?.ok) desktop.bringToFront?.();
+  } catch (error) {
+    logError("google", error);
+    finalMessage = "No se pudo conectar con Google.";
+  } finally {
+    if (btn) btn.disabled = false;
+    await refreshGoogleStatus();
+    if (finalMessage) setGoogleMessage(finalMessage);
+  }
+}
+
+async function disconnectGoogle() {
+  if (!desktop?.googleDisconnect) return;
+  try {
+    const result = await desktop.googleDisconnect();
+    await refreshGoogleStatus();
+    setGoogleMessage(
+      result?.ok ? "Desconectado. El acceso se revocó y los tokens se borraron." : result?.error || "No se pudo desconectar.",
+    );
+  } catch (error) {
+    logError("google", error);
+    setGoogleMessage("No se pudo desconectar de Google.");
+  }
+}
+
+async function importGoogleFile(event) {
+  const file = event.target.files?.[0];
+  event.target.value = "";
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const result = await desktop?.googleImportCredentials?.(text);
+    if (!result?.ok) {
+      setGoogleMessage(result?.error || "No se pudo importar credentials.json.");
+      return;
+    }
+    const idInput = $("z-google-client-id");
+    if (idInput) idInput.value = result.clientId || "";
+    const secretInput = $("z-google-client-secret");
+    if (secretInput) {
+      secretInput.value = "";
+      secretInput.placeholder = result.hasSecret ? "Guardado y cifrado" : "Solo si tu cliente lo tiene";
+    }
+    setGoogleMessage("Credenciales importadas. Elige los permisos y pulsa Conectar con Google.");
+  } catch (error) {
+    logError("google", error);
+    setGoogleMessage("No se pudo leer el archivo.");
+  }
+}
+
+$("z-google-connect").addEventListener("click", connectGoogle);
+$("z-google-disconnect").addEventListener("click", disconnectGoogle);
+$("z-google-import").addEventListener("click", () => $("z-google-file").click());
+$("z-google-file").addEventListener("change", importGoogleFile);
+
 $("z-nokey-settings").addEventListener("click", () => {
   openPanel("settings");
   setTimeout(() => fields.apiKey.focus(), 80);
@@ -2713,6 +3670,9 @@ document.addEventListener("keydown", (event) => {
         closeHistorySearch();
         event.preventDefault();
       }
+    } else if (streaming || assistantAbort) {
+      assistantAbort = true;
+      showStatus("Deteniendo…", 1500);
     }
     return;
   }
@@ -2731,9 +3691,9 @@ document.addEventListener("keydown", (event) => {
     newChat();
     return;
   }
-  if (mod && ["1", "2", "3"].includes(event.key)) {
+  if (mod && ["1", "2"].includes(event.key)) {
     event.preventDefault();
-    const view = ["chat", "live", "settings"][Number(event.key) - 1];
+    const view = ["chat", "live"][Number(event.key) - 1];
     if (!panel.classList.contains("open")) openPanel(view);
     else setView(view);
   }
@@ -2826,6 +3786,7 @@ async function init() {
 
   await initProviders();
   paintProviderFields();
+  refreshGoogleStatus();
 
   if (!cfg.saveHistory) {
     try {

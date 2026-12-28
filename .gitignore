@@ -25,6 +25,13 @@ build-cache/
 providers.json
 secrets.json
 *.secret
+credentials.json
+*credentials*.json
+client_secret*.json
+google.json
+tokens.json
+token.json
+oauth-tokens.json
 
 # Registros y temporales
 *.log

@@ -572,64 +572,6 @@
       box-shadow: 0 0 10px var(--accent-glow);
     }
 
-    .z-color-mini {
-      width: 28px;
-      height: 26px;
-      padding: 0;
-      border: 1px solid var(--border-strong);
-      border-radius: 8px;
-      background: transparent;
-      cursor: pointer;
-    }
-
-    .z-color-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-    }
-
-    .z-color-field {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 7px 10px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
-      background: var(--bg-surface);
-      font-size: 12px;
-      color: var(--text-muted);
-      min-width: 0;
-      cursor: pointer;
-    }
-
-    .z-color-field > span:first-child {
-      display: flex;
-      flex-direction: column;
-      gap: 1px;
-      min-width: 0;
-    }
-
-    .z-color-name { color: var(--text); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-    .z-hex {
-      font-size: 10.5px;
-      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-      text-transform: uppercase;
-    }
-
-    .z-color-field input[type="color"] {
-      width: 32px;
-      height: 26px;
-      padding: 0;
-      margin: 0;
-      border: 1px solid var(--border-strong);
-      border-radius: 7px;
-      background: transparent;
-      cursor: pointer;
-      flex: 0 0 32px;
-    }
-
     .z-icon-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 
     .z-icon-preview {
@@ -1233,7 +1175,6 @@
     @media (max-width: 520px) {
       .z-status, .z-model-badge { display: none; }
       .z-row { flex-direction: column; align-items: stretch; }
-      .z-color-grid { grid-template-columns: 1fr; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -1282,7 +1223,6 @@
         <div class="z-tabs" role="tablist">
           <button class="z-tab active" data-view="chat" type="button" role="tab">Chat</button>
           <button class="z-tab" data-view="live" type="button" role="tab">Live</button>
-          <button class="z-tab" data-view="settings" type="button" role="tab">Ajustes</button>
         </div>
 
         <div class="z-header-right">
@@ -1360,10 +1300,10 @@
           </div>
           <div style="font-size:15px;font-weight:600;">Modo Live</div>
           <p id="z-live-text" style="font-size:13px;color:var(--text-muted);max-width:340px;">
-            Te escucho. Habla con naturalidad y Zoraq responde en voz alta.
+            Te escucho. Habla con naturalidad y Zoraq responde en voz alta. Si activas el asistente en Ajustes, también puede mirar tu pantalla y actuar por ti mientras hablas.
           </p>
           <p class="z-live-transcript" id="z-live-transcript"></p>
-          <button class="z-btn-ghost" id="z-live-stop" type="button">Volver al chat</button>
+          <button class="z-btn-ghost" id="z-live-stop" type="button">Detener y volver al chat</button>
         </div>
 
         <!-- VISTA AJUSTES -->
@@ -1386,38 +1326,6 @@
                 <button class="z-swatch" type="button" data-accent="violet" style="background:#8b5cf6" title="Violeta"></button>
                 <button class="z-swatch" type="button" data-accent="amber" style="background:#f59e0b" title="Ámbar"></button>
                 <button class="z-swatch" type="button" data-accent="pink" style="background:#ec4899" title="Rosa"></button>
-                <input type="color" id="z-accent-custom" class="z-color-mini" title="Color de acento propio" aria-label="Color de acento propio" />
-              </div>
-            </div>
-
-            <div class="z-color-grid">
-              <label class="z-color-field" for="z-chatbg">
-                <span>
-                  <span class="z-color-name">Fondo del chat</span>
-                  <span class="z-hex" id="z-chatbg-hex">#0F0F12</span>
-                </span>
-                <input type="color" id="z-chatbg" value="#0f0f12" />
-              </label>
-              <label class="z-color-field" for="z-assistant">
-                <span>
-                  <span class="z-color-name">Burbuja de Zoraq</span>
-                  <span class="z-hex" id="z-assistant-hex">#17171C</span>
-                </span>
-                <input type="color" id="z-assistant" value="#17171c" />
-              </label>
-              <label class="z-color-field" for="z-user">
-                <span>
-                  <span class="z-color-name">Burbuja del usuario</span>
-                  <span class="z-hex" id="z-user-hex">#38BDF8</span>
-                </span>
-                <input type="color" id="z-user" value="#38bdf8" />
-              </label>
-              <div class="z-color-field" style="justify-content: space-between;">
-                <span>
-                  <span class="z-color-name">Colores propios</span>
-                  <span class="z-hex">Volver al tema</span>
-                </span>
-                <button class="z-btn-ghost" id="z-reset-colors" type="button">Usar tema</button>
               </div>
             </div>
 
@@ -1562,6 +1470,80 @@
               <span class="z-label">Ejecutar comandos</span>
               <input class="z-switch" id="z-perm-commands" type="checkbox" />
             </div>
+          </div>
+
+          <div class="z-section">
+            <div class="z-section-title">Asistente del equipo</div>
+            <p class="z-hint">Zoraq puede mirar tu pantalla, usar el ratón y el teclado y buscar en internet cuando se lo pidas, también en modo Live. Pide confirmación antes de actuar y puedes parar con Esc o con «Detener y volver al chat».</p>
+            <div class="z-row">
+              <span class="z-label">Ver mi pantalla</span>
+              <input class="z-switch" id="z-assist-screen" type="checkbox" />
+            </div>
+            <div class="z-row">
+              <span class="z-label">Usar ratón y teclado</span>
+              <input class="z-switch" id="z-assist-control" type="checkbox" />
+            </div>
+            <div class="z-row">
+              <span class="z-label">Buscar en internet</span>
+              <input class="z-switch" id="z-assist-web" type="checkbox" />
+            </div>
+            <div class="z-row">
+              <span class="z-label">Pedir confirmación antes de actuar</span>
+              <input class="z-switch" id="z-assist-confirm" type="checkbox" checked />
+            </div>
+          </div>
+
+          <div class="z-section">
+            <div class="z-section-title">Integraciones → Google</div>
+            <p class="z-hint" id="z-google-status">Desconectado</p>
+            <div class="z-field">
+              <label class="z-label" for="z-google-client-id">Client ID</label>
+              <input class="z-input" id="z-google-client-id" type="text" placeholder="xxxx.apps.googleusercontent.com" autocomplete="off" spellcheck="false" />
+            </div>
+            <div class="z-field">
+              <label class="z-label" for="z-google-client-secret">Client Secret (si aplica)</label>
+              <input class="z-input" id="z-google-client-secret" type="password" placeholder="Solo si tu cliente lo tiene" autocomplete="off" spellcheck="false" />
+            </div>
+            <div class="z-support-actions">
+              <button class="z-btn-ghost" id="z-google-connect" type="button">Conectar con Google</button>
+              <button class="z-btn-ghost" id="z-google-disconnect" type="button">Desconectar</button>
+              <button class="z-btn-ghost" id="z-google-import" type="button">Importar credentials.json</button>
+              <input type="file" id="z-google-file" accept="application/json,.json" hidden />
+            </div>
+            <span class="z-hint" id="z-google-message"></span>
+            <div class="z-row">
+              <span class="z-label">Leer calendario</span>
+              <input class="z-switch" id="z-google-cal-read" type="checkbox" />
+            </div>
+            <div class="z-row">
+              <span class="z-label">Crear y editar eventos</span>
+              <input class="z-switch" id="z-google-cal-write" type="checkbox" />
+            </div>
+            <div class="z-row">
+              <span class="z-label">Leer correos</span>
+              <input class="z-switch" id="z-google-mail-read" type="checkbox" />
+            </div>
+            <div class="z-row">
+              <span class="z-label">Redactar borradores y enviar correos</span>
+              <input class="z-switch" id="z-google-mail-write" type="checkbox" />
+            </div>
+            <div class="z-row">
+              <span class="z-label">Google Tasks (ver y crear tareas)</span>
+              <input class="z-switch" id="z-google-tasks" type="checkbox" />
+            </div>
+            <div class="z-row">
+              <span class="z-label">Google Drive (buscar y leer archivos)</span>
+              <input class="z-switch" id="z-google-drive" type="checkbox" />
+            </div>
+            <div class="z-row">
+              <span class="z-label">Crear notas en Google Docs</span>
+              <input class="z-switch" id="z-google-docs" type="checkbox" />
+            </div>
+            <div class="z-row">
+              <span class="z-label">Buscar contactos (para autocompletar correos)</span>
+              <input class="z-switch" id="z-google-contacts" type="checkbox" />
+            </div>
+            <p class="z-hint">Zoraq pide a Google solo los permisos de los interruptores activos. Las acciones que crean, envían o borran algo siempre piden confirmación. Los tokens se guardan cifrados en tu equipo.</p>
           </div>
 
           <div class="z-section">
@@ -1778,7 +1760,7 @@
         <div class="z-shortcut-row"><kbd>Ctrl / Cmd + K</kbd><span>Abrir o cerrar atajos</span></div>
         <div class="z-shortcut-row"><kbd>Ctrl / Cmd + F</kbd><span>Buscar en el historial</span></div>
         <div class="z-shortcut-row"><kbd>Ctrl / Cmd + Shift + N</kbd><span>Nuevo chat</span></div>
-        <div class="z-shortcut-row"><kbd>Ctrl / Cmd + 1 · 2 · 3</kbd><span>Chat · Live · Ajustes</span></div>
+        <div class="z-shortcut-row"><kbd>Ctrl / Cmd + 1 · 2</kbd><span>Chat · Live</span></div>
         <div class="z-shortcut-row"><kbd>Esc</kbd><span>Cerrar ventana emergente</span></div>
       </div>
     </div>
